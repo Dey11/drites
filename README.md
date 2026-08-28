@@ -1,116 +1,73 @@
-# Drites - A Next.js Blogging Platform
+# Drites
 
-A modern blogging platform built with Next.js, TypeScript, and PostgreSQL.
+Drites is a community publishing application for writing Markdown posts, reading public articles, and interacting through likes, bookmarks, and comments. It uses Next.js App Router for the web application, Clerk for authentication, and PostgreSQL through Prisma for application data.
 
-Login credentials:
-admin
-randompass02
+The project is being prepared for its first public deployment. Read [deployment readiness](docs/deployment-readiness.md) before choosing a host or connecting a production database.
 
-## Features
+## What the application does
 
-- User authentication and profiles
-- Create and publish blog posts
-- Comment, likes on posts
-- Optimistic updates (from React)
-- Markdown for writing posts
-- Responsive design
-- Proper SEO support
+- Publishes a public landing page, post feed, article pages, profiles, and contact form.
+- Lets signed-in users create and delete their own posts.
+- Lets signed-in users like, bookmark, and comment on posts.
+- Renders post content as Markdown.
+- Mirrors Clerk users into PostgreSQL through a signed webhook.
+- Generates metadata, `robots.txt`, and a database-backed sitemap.
 
-## Tech Stack
+## Stack
 
-- **Frontend & Backend**: [Next.js 15](https://nextjs.org/) (App Router)
-- **Language**: [TypeScript](https://www.typescriptlang.org/)
-- **Database**: PostgreSQL
-- **ORM**: [Prisma](https://www.prisma.io/)
-- **Authentication**: [Clerk](https://clerk.dev/)
-- **Styling**: [Tailwind CSS](https://tailwindcss.com/)
+- Next.js 15.2 with React 19 RC and TypeScript
+- Tailwind CSS 3 with shadcn/ui-compatible components
+- Clerk authentication
+- Prisma 6 and PostgreSQL
+- pnpm, as recorded by `pnpm-lock.yaml`
 
-## Prerequisites
+## Run it locally
 
-- Node.js 18+ and pnpm
-- Docker and Docker Compose
-
-## Getting Started
-
-### 1. Clone the repository
+Use Node.js 20 LTS, pnpm 9, Docker, and Docker Compose. The repository still needs an explicit pnpm build-script policy before moving to pnpm 10 or 11.
 
 ```bash
-git clone <repository-url>
-cd write
-```
-
-### 2. Install dependencies
-
-```bash
+git clone https://github.com/Dey11/drites.git
+cd drites
 pnpm install
-```
-
-### 3. Set up environment variables
-
-Copy the example env file and update it with your own values:
-
-```bash
 cp example.env .env
-```
-
-Required environment variables:
-
-- Database connection strings
-- Clerk API keys (for authentication)
-
-### 4. Set up the database with Docker
-
-The project includes a Docker Compose configuration for PostgreSQL. Start the database with:
-
-```bash
-docker-compose up -d
-```
-
-This will:
-
-- Start a PostgreSQL container
-- Create a database named `mydb`
-- Set up a user with username `user` and password `password`
-- Expose the database on port `5432`
-
-You can connect to the database using the following connection string:
-
-```
-postgresql://user:password@localhost:5432/mydb
-```
-
-### 5. Run database migrations
-
-```bash
-pnpm prisma migrate dev
-```
-
-### 6. Start the development server
-
-```bash
+docker compose up -d db
+pnpm exec prisma db push
 pnpm dev
 ```
 
-Your application will be available at [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000).
 
-## Project Structure
+`prisma db push` is only the current local bootstrap because this repository does not yet contain a committed migration. Create and commit an initial migration before production deployment. See [local development](docs/development.md) for Clerk webhook setup, environment details, and database commands.
 
+## Environment
+
+| Variable                            | Used for                                          |
+| ----------------------------------- | ------------------------------------------------- |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk client configuration                        |
+| `CLERK_SECRET_KEY`                  | Clerk server authentication                       |
+| `SIGNING_SECRET`                    | Verification of Clerk webhooks at `/api/webhooks` |
+| `DATABASE_URL`                      | PostgreSQL connection used by Prisma              |
+| `NEXT_PUBLIC_APP_URL`               | Absolute post URLs copied by the share control    |
+
+Copy `example.env` to `.env` for local development. Never commit a populated environment file.
+
+## Documentation
+
+- [Documentation index](docs/README.md)
+- [Local development](docs/development.md)
+- [Architecture](docs/architecture.md)
+- [Deployment readiness](docs/deployment-readiness.md)
+- [Maintainer instructions](AGENTS.md)
+
+## Verification
+
+The repository currently exposes these checks:
+
+```bash
+pnpm lint
+pnpm exec tsc --noEmit
+pnpm exec prettier --check .
+pnpm build
 ```
-/src
-  /app - Next.js application routes
-  /components - React components
-  /lib - Utility functions and shared code
-/prisma - Prisma schema and migrations
-/public - Static assets
-```
 
-## Deployment
-
-This application can be deployed to platforms like Vercel or any platform that supports Next.js.
-
-For the database, you can use:
-
-- A managed PostgreSQL service (like Neon, Supabase, or Railway)
-- Self-hosted PostgreSQL on a cloud provider
-
-Update your `.env` file with production database credentials before deploying.
+Type checking and the production compilation currently pass. Lint is not green, and the build can emit an incomplete sitemap when PostgreSQL is unavailable. See the verified baseline in [deployment readiness](docs/deployment-readiness.md). There is no automated test suite yet.
