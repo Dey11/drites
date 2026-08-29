@@ -1,21 +1,33 @@
 "use server";
 
+import { z } from "zod";
+
 import { requireCurrentUser } from "@/lib/auth-session";
 import { prisma } from "@/lib/prisma";
 
-type HandleLikeProps = {
-  postId: string;
-  liked: boolean;
-};
-type HandleBookmarkProps = {
-  postId: string;
-  bookmarked: boolean;
-};
+const likeSchema = z.object({
+  postId: z.cuid(),
+  liked: z.boolean(),
+});
 
-export async function handleLike({ postId, liked }: HandleLikeProps): Promise<{
+const bookmarkSchema = z.object({
+  postId: z.cuid(),
+  bookmarked: z.boolean(),
+});
+
+type HandleLikeProps = z.infer<typeof likeSchema>;
+type HandleBookmarkProps = z.infer<typeof bookmarkSchema>;
+
+export async function handleLike(input: HandleLikeProps): Promise<{
   success: boolean;
   count: number;
 }> {
+  const parsedInteraction = likeSchema.safeParse(input);
+  if (!parsedInteraction.success) {
+    return { success: false, count: 0 };
+  }
+
+  const { postId, liked } = parsedInteraction.data;
   let success = false;
   try {
     const user = await requireCurrentUser();
@@ -55,10 +67,15 @@ export async function handleLike({ postId, liked }: HandleLikeProps): Promise<{
   }
 }
 
-export async function handleBookmark({
-  postId,
-  bookmarked,
-}: HandleBookmarkProps): Promise<boolean> {
+export async function handleBookmark(
+  input: HandleBookmarkProps
+): Promise<boolean> {
+  const parsedInteraction = bookmarkSchema.safeParse(input);
+  if (!parsedInteraction.success) {
+    return false;
+  }
+
+  const { postId, bookmarked } = parsedInteraction.data;
   try {
     const user = await requireCurrentUser();
 

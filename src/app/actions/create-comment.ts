@@ -13,7 +13,7 @@ type PreviousStateType = {
 };
 
 const createCommentSchema = z.object({
-  postId: z.string().min(1),
+  postId: z.cuid(),
   content: z.string().trim().min(1).max(5_000),
 });
 
@@ -22,8 +22,6 @@ export async function createComment(
   formData: FormData
 ) {
   try {
-    const user = await requireCurrentUser();
-
     const parsedComment = createCommentSchema.safeParse({
       postId: formData.get("postId"),
       content: formData.get("comment"),
@@ -34,6 +32,8 @@ export async function createComment(
         parsedComment.error.issues[0]?.message ?? "Invalid comment"
       );
     }
+
+    const user = await requireCurrentUser();
 
     await prisma.comment.create({
       data: {

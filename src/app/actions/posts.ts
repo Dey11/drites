@@ -20,10 +20,11 @@ const createPostSchema = z.object({
 
 export async function deletePost(id: string) {
   try {
+    const postId = z.cuid().parse(id);
     const user = await requireCurrentUser();
 
     const post = await prisma.post.findUnique({
-      where: { id },
+      where: { id: postId },
       select: {
         id: true,
         authorId: true,
@@ -75,8 +76,6 @@ export async function createPost(
   formData: FormData
 ) {
   try {
-    const user = await requireCurrentUser();
-
     const parsedPost = createPostSchema.safeParse({
       title: formData.get("title"),
       content: formData.get("content"),
@@ -86,6 +85,8 @@ export async function createPost(
     if (!parsedPost.success) {
       throw new Error(parsedPost.error.issues[0]?.message ?? "Invalid post");
     }
+
+    const user = await requireCurrentUser();
 
     const newPost = await prisma.post.create({
       data: {
