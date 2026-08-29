@@ -52,6 +52,8 @@ pnpm db:migrate   # create/apply a development migration
 pnpm db:deploy    # apply committed migrations
 ```
 
+Production packaging lives in `Dockerfile` and `docker-compose.coolify.yaml`. The existing `docker-compose.yaml` remains a local PostgreSQL helper.
+
 There is no automated test suite yet. The required manual product pass is documented in [local development](docs/development.md).
 
 ## Documentation

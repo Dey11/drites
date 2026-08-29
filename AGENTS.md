@@ -44,6 +44,7 @@ This root file is the canonical project instruction file. Do not create provider
 - Use `pnpm db:migrate` for intentional local schema development and `pnpm db:deploy` for committed migrations in hosted environments.
 - Do not run destructive database commands without explicit approval. Keep database access inside `src/lib/prisma.ts`.
 - `prisma.config.ts` owns CLI datasource configuration; `src/lib/prisma.ts` owns the runtime driver adapter and singleton.
+- Keep `docker-compose.yaml` local-only. `docker-compose.coolify.yaml` and `Dockerfile` own production packaging; its one-shot `migrate` service must complete before `app` starts.
 
 ### Application boundaries
 

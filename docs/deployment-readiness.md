@@ -2,7 +2,7 @@
 
 ## Current status
 
-The repository is code-ready for a staging deployment. The framework and toolchain are current, lint/type/build checks pass, the initial migration is committed and applied to the authorized Neon database, and the recoverable Drites content has been restored there.
+The repository is code-ready for a Docker Compose deployment. The framework and toolchain are current, lint/type/build checks pass, the initial migration is committed and applied to the authorized Neon database, and the recoverable Drites content has been restored there.
 
 No Coolify application, DNS record, production Clerk configuration, or deployment has been created. Production readiness still depends on those external steps and a signed-in acceptance pass against the deployed service.
 
@@ -19,10 +19,12 @@ No Coolify application, DNS record, production Clerk configuration, or deploymen
 - [x] Make Clerk user create/update handling idempotent and handle deletion.
 - [x] Validate post, comment, and feedback payloads and surface contact failures.
 - [x] Recover and independently verify the surviving Drites rows in the new database.
+- [x] Add a non-root standalone runtime image and a gated one-shot migration service.
+- [x] Build and health-check the production Compose stack against the authorized database.
 
 ## Remaining launch work
 
-- [ ] Identify the exact personal Coolify project/application target before any provider write.
+- [ ] Create the Drites project/application on the resolved personal Coolify server.
 - [ ] Point the `drites.sdey.me` DNS record at the personal Coolify server.
 - [ ] Configure the production Clerk keys and signed webhook for the final domain.
 - [ ] Store the authorized Neon connection and remaining secrets in Coolify.
@@ -35,11 +37,11 @@ No Coolify application, DNS record, production Clerk configuration, or deploymen
 
 ### Runtime
 
-- Node.js 24 and pnpm 11.24.0
-- A persistent Node server running `pnpm start` on internal port 3000
+- Node.js 24 in the pinned container base and pnpm 11.24.0 in the migration image
+- A standalone Next.js server running as user `node` on internal port 3000
 - HTTPS at `https://drites.sdey.me`
 - Runtime access to Clerk and the TLS PostgreSQL endpoint
-- One controlled `pnpm db:deploy` execution for every release containing migrations
+- A successful one-shot `migrate` service before the web container starts
 
 This application uses Server Components, Server Actions, Clerk proxying, webhooks, and database-backed dynamic routes. It is not a static export.
 

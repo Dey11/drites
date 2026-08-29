@@ -1,87 +1,91 @@
-# Coolify deployment handoff
+# Coolify deployment runbook
 
-This runbook is for the planned Drites application on the personal Coolify instance (“cooldash”) at `https://drites.sdey.me`. It records the intended settings; it does not authorize or perform deployment.
+This runbook covers Drites on the personal Coolify instance at `https://drites.sdey.me`. The source of truth is the Git-backed Docker Compose definition in `docker-compose.coolify.yaml`.
 
-## Before touching Coolify
+## Target
 
-1. Confirm the exact personal Coolify base URL, project, environment, server, and application UUID/name. Do not use or modify an unrelated Coolify target.
-2. Confirm which Git branch or commit should deploy. The application currently lives on the local modernization branch until it is intentionally pushed.
-3. Prepare production Clerk publishable/secret keys and create the webhook only after the domain answers over HTTPS.
-4. Confirm that the authorized Neon database is the intended production database and that its backup policy is acceptable.
+| Setting          | Value                               |
+| ---------------- | ----------------------------------- |
+| Repository       | `Dey11/drites`                      |
+| Branch           | `main`                              |
+| Git source       | `dey-app` GitHub App                |
+| Build pack       | Docker Compose                      |
+| Compose location | `/docker-compose.coolify.yaml`      |
+| Server           | Personal Coolify `localhost` server |
+| Environment      | `production`                        |
+| Web service      | `app`                               |
+| Internal port    | `3000`                              |
+| Public origin    | `https://drites.sdey.me`            |
 
-## Application settings
+The public service domain must target the internal container port, so Coolify's Compose domain value is `https://drites.sdey.me:3000`. The browser-facing URL remains the normal HTTPS origin without `:3000`; Coolify's proxy terminates TLS and forwards to port 3000 inside the Compose network.
 
-Use a Git-backed **Nixpacks** Node server application, not a static site.
+## Container design
 
-| Coolify field     | Value                                               |
-| ----------------- | --------------------------------------------------- |
-| Base directory    | `/`                                                 |
-| Build pack        | Nixpacks                                            |
-| Static site       | Disabled                                            |
-| Install command   | `corepack enable && pnpm install --frozen-lockfile` |
-| Build command     | `pnpm build`                                        |
-| Start command     | `pnpm start`                                        |
-| Ports exposes     | `3000`                                              |
-| Domain            | `https://drites.sdey.me`                            |
-| Health-check path | `/robots.txt`                                       |
+The multi-stage `Dockerfile` produces two targets:
 
-Add `NIXPACKS_NODE_VERSION=24` as a build variable and confirm the resolved major in the deployment log. `.nvmrc` and `package.json` also record the repository's Node contract.
+- `migration` contains the pinned pnpm and Prisma CLI needed for `prisma migrate deploy`.
+- `runtime` contains the standalone Next.js server and runs as the image's unprivileged `node` user.
 
-Next.js emits standalone-compatible output, but `pnpm start` remains the repository's supported process command. Do not enable Coolify's static-site option.
+Compose starts `migrate` once and starts `app` only after migration exits successfully. The app exposes port 3000 to Coolify's private network without publishing a host port. Its image-level health check requests `/robots.txt` every 30 seconds.
+
+Image builds receive only `APP_URL` and the public Clerk publishable key. The real database and Clerk server credentials enter containers at runtime and are not required during image construction.
 
 ## Environment
 
-Create these variables in Coolify without printing them in deployment logs:
+Coolify must store these Compose variables:
 
-| Variable                            | Build | Runtime | Value/source                                              |
-| ----------------------------------- | ----- | ------- | --------------------------------------------------------- |
-| `NIXPACKS_NODE_VERSION`             | Yes   | No      | `24`                                                      |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Yes   | Yes     | Production Clerk publishable key                          |
-| `CLERK_SECRET_KEY`                  | Yes   | Yes     | Production Clerk secret key                               |
-| `SIGNING_SECRET`                    | No    | Yes     | Production webhook signing secret                         |
-| `DATABASE_URL`                      | Yes   | Yes     | Authorized Neon pooled TLS URL with `sslmode=verify-full` |
-| `APP_URL`                           | Yes   | Yes     | `https://drites.sdey.me`                                  |
+| Variable                            | Source                                         |
+| ----------------------------------- | ---------------------------------------------- |
+| `APP_URL`                           | `https://drites.sdey.me`                       |
+| `DATABASE_URL`                      | Authorized Neon URL with `sslmode=verify-full` |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Historical Drites production Clerk project     |
+| `CLERK_SECRET_KEY`                  | Historical Drites production Clerk project     |
+| `SIGNING_SECRET`                    | Drites Clerk webhook signing secret            |
 
-`APP_URL` is required at build time because metadata may be evaluated then. Prisma modules may also load during the build, so make `DATABASE_URL` available to the trusted builder. The stricter Neon `sslmode=verify-full` form has been connection-tested and avoids the upcoming `pg` SSL-mode semantic change. Keep all server credentials server-side at runtime.
+The Compose `${VARIABLE:?message}` form makes every value mandatory. Keep the four server-side values out of source, image build arguments, and logs. The Clerk publishable key is public by design and Next.js embeds it in the browser bundle.
 
-## Migrations
+## Local packaging check
 
-The initial migration is already present in the target Neon database. Before any later deployment that contains a new migration, execute:
+With an ignored environment file loaded, run:
 
 ```bash
-pnpm db:deploy
+docker compose -f docker-compose.coolify.yaml config --quiet
+docker compose -f docker-compose.coolify.yaml build app migrate
+docker compose -f docker-compose.coolify.yaml up -d
+docker compose -f docker-compose.coolify.yaml ps -a
 ```
 
-Coolify skips a pre-deployment command when there is no existing container, so do not rely on that hook for a brand-new database. For subsequent releases, a pre-deployment command can run the idempotent `pnpm db:deploy`; inspect its log and stop the release on failure. Do not use a post-deployment hook as the only migration gate because Coolify can mark deployment complete before that hook finishes.
+Expected state: `migrate` exits 0 and `app` becomes healthy. Inspect endpoints from inside the private network, then remove only this task's local stack with `docker compose -f docker-compose.coolify.yaml down`.
 
-## Domain and TLS
+## Domain and DNS
 
-1. Point the `drites.sdey.me` DNS record to the personal Coolify server.
-2. Enter the full `https://drites.sdey.me` FQDN in Coolify.
-3. Wait for DNS validation and the Let's Encrypt certificate before configuring Clerk.
-4. Verify HTTPS directly; do not accept a self-signed fallback as production-ready.
+Coolify can deploy and health-check the container before public DNS exists, but Let's Encrypt cannot issue the final certificate until the hostname resolves to the server.
 
-Coolify configures proxy routing and certificate renewal from the HTTPS domain. The application itself must still expose port 3000 and remain healthy.
+1. Add the `app` service domain `https://drites.sdey.me:3000` in Coolify.
+2. Add the required `drites` DNS record at the DNS provider for `sdey.me`.
+3. Wait for public resolution, then redeploy or restart proxy configuration if certificate issuance does not begin automatically.
+4. Verify that the certificate covers `drites.sdey.me`; a self-signed fallback is not production-ready.
+
+Do not proxy the database or publish port 3000 through DNS. DNS points only the hostname at Coolify's public ingress.
 
 ## Clerk webhook
 
-After HTTPS works, create:
+After trusted HTTPS works, set the production webhook endpoint to:
 
 ```text
 POST https://drites.sdey.me/api/webhooks
 ```
 
-Subscribe to `user.created`, `user.updated`, and `user.deleted`. Store the endpoint's signing secret in Coolify, redeploy/restart if needed, then send a Clerk test event and inspect only status/error metadata—not the private payload.
+Subscribe to `user.created`, `user.updated`, and `user.deleted`. Send a test event, confirm a 2xx response, and verify that it creates or updates one Prisma `User` row without logging the body.
 
 ## Release verification
 
-1. Confirm install, Prisma generation, lint-independent Next build, and Node.js 24 in the build log.
-2. Confirm `GET /robots.txt` returns 200 through HTTPS and the container remains healthy.
-3. Check `/`, `/posts`, the recovered article, `/about`, `/contact-us`, and `/sitemap.xml` while signed out.
-4. Verify canonical and Open Graph URLs use `https://drites.sdey.me`.
-5. Sign in, confirm the mirrored database user, then create, like, bookmark, comment, and delete a temporary post.
-6. Confirm another user cannot delete it and repeated interactions remain unique.
-7. Submit feedback and inspect application/database errors without logging secrets.
-8. Restart the application once and repeat the public health and recovered-article checks.
+1. Confirm the deployment uses the intended `main` commit and Node.js 24 base image.
+2. Confirm `migrate` exits 0 and the `app` container reports healthy.
+3. Check `/`, `/posts`, the recovered article, `/about`, `/contact-us`, `/robots.txt`, and `/sitemap.xml`.
+4. Confirm canonical and Open Graph URLs use `https://drites.sdey.me`.
+5. Complete a signed-in create, like, bookmark, comment, and delete pass.
+6. Confirm another account cannot delete the post and retries do not duplicate interactions.
+7. Restart the Compose application once and repeat the public health and recovered-article checks.
 
-Record the deployed commit and the migration set after the pass. If a check fails, keep the domain private or roll the application image back; never reverse a database migration blindly.
+Rolling application code back does not reverse a Prisma migration. Back up the database and write a migration-specific rollback procedure before any destructive schema change.

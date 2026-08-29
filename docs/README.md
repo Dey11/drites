@@ -9,6 +9,6 @@ This directory contains maintainer-facing documentation. The root [README](../RE
 | [Local development](development.md)             | Toolchain, environment, database workflow, Clerk, and checks    |
 | [Architecture](architecture.md)                 | Runtime boundaries, routes, data model, and request flows       |
 | [Deployment readiness](deployment-readiness.md) | Current release state, production contract, and acceptance pass |
-| [Coolify deployment](coolify-deployment.md)     | Exact handoff for the planned `drites.sdey.me` deployment       |
+| [Coolify deployment](coolify-deployment.md)     | Compose packaging, provider settings, DNS, and release checks   |
 
 Living plans for major features, migrations, and architectural work belong in [`docs/plans`](plans/).
