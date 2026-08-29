@@ -4,7 +4,7 @@
 
 The Docker Compose application is deployed on the personal Coolify server. The framework and toolchain are current, the initial migration is applied to the authorized Neon database, and the recoverable Drites content is available through the deployed container.
 
-The `drites.sdey.me` DNS and certificate are live. The current release replaces the broken Clerk client with database-backed Better Auth email-and-password sessions. Deployment and the signed-in acceptance pass remain in progress.
+The `drites.sdey.me` DNS and certificate are live. The deployed release replaces the broken Clerk client with database-backed Better Auth email-and-password sessions. Public-route, recovered-content, signup, sign-out, sign-in, session, and protected-route checks pass against production.
 
 ## Completed repository work
 
@@ -27,9 +27,9 @@ The `drites.sdey.me` DNS and certificate are live. The current release replaces 
 
 - [x] Create the Drites project/application on the resolved personal Coolify server.
 - [x] Point `drites.sdey.me` at the personal Coolify server and issue a trusted certificate.
-- [ ] Store `BETTER_AUTH_SECRET` in Coolify and remove the three obsolete Clerk variables.
+- [x] Store `BETTER_AUTH_SECRET` in Coolify and remove the three obsolete Clerk variables.
 - [x] Deploy the owner-selected `main` commit and verify the Node.js 24 container build.
-- [ ] Deploy the Better Auth migration and complete the signed-out and signed-in product acceptance pass.
+- [x] Deploy the Better Auth migration and complete the core signed-out and signed-in acceptance pass.
 - [ ] Add transactional email before enabling verification and password reset.
 - [ ] Confirm Neon backups/recovery policy and application log retention.
 - [ ] Decide whether application-level rate limiting is needed for public feedback before announcing the site broadly.
@@ -103,20 +103,20 @@ Generate `BETTER_AUTH_SECRET` once, store it only in Coolify, and retain it acro
 
 ### Product
 
-- [ ] Public pages render without any external auth dependency.
-- [ ] A new user signs up and receives a Better Auth user, credential account, and session.
+- [x] Public pages render without any external auth dependency.
+- [x] A new user signs up and receives a Better Auth user, credential account, and session.
 - [ ] A signed-in user can create, read, like, bookmark, comment on, and delete their post.
 - [ ] A different user cannot delete that post.
 - [ ] Repeated interaction requests do not create duplicate rows.
 - [ ] Contact submissions report database failures instead of claiming success.
 - [ ] Missing posts and profiles return the not-found response.
-- [ ] The recovered article renders under its historical author.
+- [x] The recovered article renders under its historical author.
 
 ### Public web behavior
 
 - [ ] Metadata, share URLs, sitemap entries, and robots output use the same HTTPS origin.
 - [ ] `/sitemap.xml` contains the recovered post and no null/undefined profile paths.
-- [ ] `/api/auth/get-session` returns null signed out and a user signed in.
+- [x] `/api/auth/get-session` returns null signed out and a user signed in.
 - [ ] Logs contain no credentials, session tokens, password hashes, or private payloads.
 - [ ] The database has no public application-managed port.
 

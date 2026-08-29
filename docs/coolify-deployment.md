@@ -8,7 +8,7 @@ This runbook covers Drites on the personal Coolify instance at `https://drites.s
 | ---------------- | ------------------------------------------ |
 | Repository       | `Dey11/drites`                             |
 | Branch           | `main`                                     |
-| Deployed commit  | `b9694eafef6e90f4e463b030806e6bd09328b252` |
+| Deployed commit  | `6be8af0c2d3be83ac89ff9b4348b8940f885ee98` |
 | Application UUID | `wvn4soku68zbpycilhoy3pax`                 |
 | Git source       | `dey-app` GitHub App                       |
 | Build pack       | Docker Compose                             |
@@ -72,9 +72,9 @@ The wildcard CNAME for `sdey.me` resolves `drites.sdey.me` through `cooldash.xyz
 
 ## Current deployment state
 
-The pre-migration Coolify release reports `running:healthy`. DNS, TLS, public routes, the recovered article, and the database are reachable. The Clerk client embedded in that release fails after hydration because its former custom domain is gone. The Better Auth replacement is the pending release.
+The Better Auth release is deployed and reports `running:healthy`. DNS, trusted TLS, public routes, the recovered article, the Better Auth session endpoint, and the database are reachable. A live disposable account completed signup, sign-out, sign-in, and authenticated `/create` access before being removed.
 
-The Better Auth release removes all Clerk DNS, webhook, and runtime dependencies. After deploying it, delete `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, and `SIGNING_SECRET` from this Coolify application. Do not delete `DATABASE_URL` or `APP_URL`.
+The Coolify application has no Clerk environment entries. Its production and preview environments contain `BETTER_AUTH_SECRET`; `DATABASE_URL` and `APP_URL` remain in place. No Clerk DNS, webhook, package, or runtime dependency remains.
 
 ## Release verification
 

@@ -81,4 +81,6 @@ The interface uses dedicated `/sign-in` and `/sign-up` pages. The header reads t
 
 ## Current status
 
-In progress. Product decisions are settled: public signup, no email verification for this release, and all legacy Clerk users preserved as locked Better Auth users.
+Complete. Commit `6be8af0c2d3be83ac89ff9b4348b8940f885ee98` was deployed to the existing Drites Coolify application on 2026-08-29. The migration finished, the app returned healthy, every checked public route and the recovered article returned 200, signed-out `/create` redirected to `/sign-in`, and a disposable production account completed signup, sign-out, sign-in, and authenticated `/create` access before being removed. The database retained five legacy users and one recovered post, with no disposable account, session, or credential rows left behind.
+
+Public signup intentionally launches without email verification or password-reset delivery. The five legacy Clerk users remain locked until an explicit ownership transfer or a future verified recovery flow is implemented.
