@@ -1,14 +1,12 @@
 import { redirect } from "next/navigation";
 
-import { auth } from "@clerk/nextjs/server";
-
 import CreateForm from "@/components/create/post-form";
 import { H2 } from "@/components/typography/h2";
+import { getCurrentUser } from "@/lib/auth-session";
 
 export default async function CreatePage() {
-  const session = await auth();
-  if (!session.userId) {
-    return redirect("/");
+  if (!(await getCurrentUser())) {
+    redirect("/sign-in");
   }
 
   return (

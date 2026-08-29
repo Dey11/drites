@@ -1,14 +1,14 @@
 # Drites
 
-Drites is a small community publishing application for Markdown posts. Readers can browse articles and profiles; signed-in writers can publish, like, bookmark, comment, and manage their own posts. Next.js owns the web and server layers, Clerk owns identity, and PostgreSQL stores application data through Prisma.
+Drites is a small community publishing application for Markdown posts. Readers can browse articles and profiles; signed-in writers can publish, like, bookmark, comment, and manage their own posts. Next.js owns the web and server layers, Better Auth owns email-and-password identity, and PostgreSQL stores application and session data through Prisma.
 
-The application is deployed as a healthy Docker Compose workload on the personal Coolify instance. Public access at `https://drites.sdey.me` is pending its DNS record and trusted certificate. See the [Coolify runbook](docs/coolify-deployment.md).
+The application is deployed as a Docker Compose workload on the personal Coolify instance at `https://drites.sdey.me`. See the [Coolify runbook](docs/coolify-deployment.md).
 
 ## Stack
 
 - Next.js 16 and React 19 with TypeScript
 - Tailwind CSS 4 with shadcn/ui-compatible primitives
-- Clerk 7 authentication and signed user webhooks
+- Better Auth 1.7 with email-and-password authentication
 - Prisma 7 with PostgreSQL and the `pg` driver adapter
 - pnpm 11 on Node.js 24
 
@@ -29,13 +29,11 @@ Open [http://localhost:3000](http://localhost:3000). The initial migration creat
 
 ## Environment
 
-| Variable                            | Purpose                                           |
-| ----------------------------------- | ------------------------------------------------- |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk browser configuration                       |
-| `CLERK_SECRET_KEY`                  | Clerk server authentication                       |
-| `SIGNING_SECRET`                    | Clerk webhook verification at `/api/webhooks`     |
-| `DATABASE_URL`                      | TLS PostgreSQL connection used by Prisma          |
-| `APP_URL`                           | Canonical public origin, without a trailing slash |
+| Variable             | Purpose                                                   |
+| -------------------- | --------------------------------------------------------- |
+| `BETTER_AUTH_SECRET` | Server-only session and credential secret, 32+ characters |
+| `DATABASE_URL`       | TLS PostgreSQL connection used by Prisma                  |
+| `APP_URL`            | Canonical public origin, without a trailing slash         |
 
 Copy `example.env` to an ignored `.env` file. Never commit populated environment files or credentials.
 

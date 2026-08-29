@@ -1,13 +1,13 @@
 # Drites — AGENTS.md
 
-Drites is a public Markdown publishing application for readers and writers. Next.js App Router owns the web and server layers, Clerk owns identity, and Prisma persists the application user mirror, posts, and interactions in PostgreSQL.
+Drites is a public Markdown publishing application for readers and writers. Next.js App Router owns the web and server layers, Better Auth owns email-and-password sessions, and Prisma persists users, credentials, posts, and interactions in PostgreSQL.
 
 ## Non-Negotiable Core Principles
 
-- Treat Clerk as the source of authentication truth. Treat the Prisma `User` row as the application profile and relation anchor.
+- Treat Better Auth as the source of session truth and the Prisma `User` row as both the authentication identity and application relation anchor.
 - Keep authenticated writes on the server. Validate untrusted input, then check identity and resource ownership before changing user-owned data.
 - Manage every hosted schema change with a committed Prisma migration. Never use `prisma db push` against hosted data.
-- Keep credentials server-only. Only Clerk's intentionally public publishable key may be exposed to browser code.
+- Keep `BETTER_AUTH_SECRET`, password hashes, session tokens, and database credentials server-only.
 - Derive metadata, sitemap entries, robots output, and share links from the validated `APP_URL` origin.
 - Preserve the simple App Router architecture: Server Components read, Server Actions write, and Client Components own browser interaction.
 
@@ -19,12 +19,13 @@ This root file is the canonical project instruction file. Do not create provider
 
 ## Project Glossary
 
-- **Drites user:** A Clerk identity mirrored into the Prisma `User` model by webhook.
+- **Drites user:** A Better Auth identity stored in the Prisma `User` model and referenced by posts and interactions.
+- **Legacy user:** A preserved Clerk-era `User` row without a credential `Account`; it remains locked until an explicit recovery or ownership transfer.
 - **Post:** A Markdown document stored in PostgreSQL. Existing routes call its cuid identifier a `slug`.
 - **Interaction:** A like, bookmark, or comment attached to one post and user.
 - **Feedback:** A public contact-form submission stored in PostgreSQL.
 - **Public origin:** The canonical scheme and host configured through `APP_URL`.
-- **Clerk webhook:** `POST /api/webhooks`, handling `user.created`, `user.updated`, and `user.deleted`.
+- **Credential account:** An `Account` row with Better Auth's credential provider and a password hash.
 
 ## Development & Execution Rules
 
@@ -44,14 +45,16 @@ This root file is the canonical project instruction file. Do not create provider
 - Use `pnpm db:migrate` for intentional local schema development and `pnpm db:deploy` for committed migrations in hosted environments.
 - Do not run destructive database commands without explicit approval. Keep database access inside `src/lib/prisma.ts`.
 - `prisma.config.ts` owns CLI datasource configuration; `src/lib/prisma.ts` owns the runtime driver adapter and singleton.
+- `BETTER_AUTH_SECRET` must be at least 32 high-entropy characters and remain stable across ordinary deployments. Rotating it invalidates active sessions.
 - Keep `docker-compose.yaml` local-only. `docker-compose.coolify.yaml` and `Dockerfile` own production packaging; its one-shot `migrate` service must complete before `app` starts.
 
 ### Application boundaries
 
-- Public routes live in `src/app/(landing)` and `src/app/(main)`.
+- Public routes live in `src/app/(landing)` and `src/app/(main)`; auth pages live in `src/app/(auth)`.
 - Server Actions live in `src/app/actions`. Authenticate every private write and validate form data at this boundary.
-- `src/proxy.ts` applies Clerk middleware across application and API routes. Page- and action-level authorization remain explicit.
-- The Clerk webhook must verify Svix headers before parsing or writing its payload. Contract changes require matching Clerk dashboard configuration and documentation.
+- `src/lib/auth.ts` owns Better Auth configuration. Application callers use `src/lib/auth-session.ts` for server identity checks and `src/lib/auth-client.ts` for browser auth operations.
+- Better Auth is mounted at `/api/auth/[...all]`. Do not use cookie presence as authorization; protected pages and actions must resolve the server session.
+- Public signup currently does not verify email or provide password reset. Never auto-link or transfer a legacy identity by matching an unverified email.
 - The `Post.content` field contains Markdown. Do not enable raw HTML without a documented sanitization policy.
 - Keep canonical URL handling in `src/lib/app-url.ts`; do not reintroduce hardcoded production origins.
 
@@ -67,3 +70,13 @@ This root file is the canonical project instruction file. Do not create provider
 - Keep living plans for major migrations and architectural changes in `docs/plans/`.
 - Update documentation whenever commands, routes, environment variables, data workflows, hosting requirements, or visible behavior change.
 - Before committing, inspect the diff for secrets, generated clients, unrelated changes, and stale instructions. Local commits are allowed; pushing and deployment require explicit authorization.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

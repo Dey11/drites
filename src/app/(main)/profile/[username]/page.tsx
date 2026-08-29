@@ -2,10 +2,9 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
-import { auth } from "@clerk/nextjs/server";
-
 import Avatar from "@/components/avatar";
 import ProfileTabSection from "@/components/profile/profile-tabs";
+import { getCurrentUser } from "@/lib/auth-session";
 import { prisma } from "@/lib/prisma";
 
 type ProfileProps = {
@@ -67,7 +66,7 @@ export default async function ProfilePage({ params }: ProfileProps) {
     notFound();
   }
 
-  const session = await auth();
+  const currentUser = await getCurrentUser();
 
   const [allPosts, bookmarkedPosts, likedPosts] = await Promise.all([
     prisma.post.findMany({
@@ -125,7 +124,7 @@ export default async function ProfilePage({ params }: ProfileProps) {
         posts={allPosts}
         bookmarks={bookmarkedPosts}
         likes={likedPosts}
-        canDelete={session.userId === user.id}
+        canDelete={currentUser?.id === user.id}
       />
     </div>
   );

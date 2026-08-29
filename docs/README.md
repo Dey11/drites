@@ -6,7 +6,7 @@ This directory contains maintainer-facing documentation. The root [README](../RE
 
 | Document                                        | Purpose                                                         |
 | ----------------------------------------------- | --------------------------------------------------------------- |
-| [Local development](development.md)             | Toolchain, environment, database workflow, Clerk, and checks    |
+| [Local development](development.md)             | Toolchain, environment, database workflow, auth, and checks     |
 | [Architecture](architecture.md)                 | Runtime boundaries, routes, data model, and request flows       |
 | [Deployment readiness](deployment-readiness.md) | Current release state, production contract, and acceptance pass |
 | [Coolify deployment](coolify-deployment.md)     | Compose packaging, provider settings, DNS, and release checks   |

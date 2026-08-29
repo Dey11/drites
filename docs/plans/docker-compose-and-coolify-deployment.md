@@ -71,4 +71,4 @@ Deployment complete on 2026-08-29 at commit `b9694eafef6e90f4e463b030806e6bd0932
 
 The first queued build was cancelled after inspection showed Coolify injecting runtime secrets as Docker build arguments. Build-argument injection was disabled, the replacement deployment ran without that injection and without build cache, and normal cache use was restored afterward. Auto-deploy remains disabled.
 
-DNS is pending. `drites.sdey.me` must point to `144.24.2.197` before Coolify can issue a trusted certificate. Signed-in verification is also pending because the historical Clerk instance still depends on unresolved `drites.site` custom-domain records. No DNS or Clerk configuration was changed.
+DNS and trusted TLS became live later on 2026-08-29 through the existing `*.sdey.me` CNAME. The historical Clerk client then failed during browser hydration because its `drites.site` host no longer resolved. The follow-up [Clerk to Better Auth migration](clerk-to-better-auth-migration.md) replaces that auth dependency; this plan remains the record of the initial container and Coolify deployment.

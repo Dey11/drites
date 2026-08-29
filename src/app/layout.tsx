@@ -1,7 +1,6 @@
 import { Metadata } from "next";
 import { Montserrat } from "next/font/google";
 
-import { ClerkProvider } from "@clerk/nextjs";
 import NextTopLoader from "nextjs-toploader";
 
 import { appUrl } from "@/lib/app-url";
@@ -66,10 +65,8 @@ export default function RootLayout({
       <body
         className={`${montserrat.variable} text-brand-text tracking-wide antialiased`}
       >
-        <ClerkProvider>
-          <NextTopLoader showSpinner={false} color="#8bd3dd" />
-          <main className="mx-auto">{children}</main>
-        </ClerkProvider>
+        <NextTopLoader showSpinner={false} color="#8bd3dd" />
+        <main className="mx-auto">{children}</main>
       </body>
     </html>
   );

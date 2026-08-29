@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 
-import { auth } from "@clerk/nextjs/server";
 import { z } from "zod";
 
+import { requireCurrentUser } from "@/lib/auth-session";
 import { prisma } from "@/lib/prisma";
 
 type PreviousStateType = {
@@ -20,10 +20,7 @@ const createPostSchema = z.object({
 
 export async function deletePost(id: string) {
   try {
-    const session = await auth();
-    if (!session.userId) {
-      throw new Error("User not authenticated");
-    }
+    const user = await requireCurrentUser();
 
     const post = await prisma.post.findUnique({
       where: { id },
@@ -42,7 +39,7 @@ export async function deletePost(id: string) {
       throw new Error("Post not found");
     }
 
-    if (post.authorId !== session.userId) {
+    if (post.authorId !== user.id) {
       throw new Error("You are not authorized to delete this post");
     }
 
@@ -78,10 +75,7 @@ export async function createPost(
   formData: FormData
 ) {
   try {
-    const session = await auth();
-    if (!session.userId) {
-      throw new Error("User not authenticated");
-    }
+    const user = await requireCurrentUser();
 
     const parsedPost = createPostSchema.safeParse({
       title: formData.get("title"),
@@ -96,7 +90,7 @@ export async function createPost(
     const newPost = await prisma.post.create({
       data: {
         ...parsedPost.data,
-        authorId: session.userId,
+        authorId: user.id,
       },
     });
 

@@ -7,60 +7,68 @@ Drites is one Next.js Node application backed by PostgreSQL. There is no separat
 ```mermaid
 flowchart LR
   Browser[Browser] --> Next[Next.js App Router]
-  Next --> Clerk[Clerk]
-  Clerk -->|signed user events| Webhook[POST /api/webhooks]
+  Browser --> AuthRoute[Better Auth route]
+  AuthRoute --> Auth[Better Auth module]
   Next --> Actions[Server Actions]
   Next --> Pages[Server Components]
-  Webhook --> DB[Prisma database module]
+  Auth --> DB[Prisma database module]
   Actions --> DB
   Pages --> DB
   DB --> Postgres[(PostgreSQL)]
 ```
 
-Server Components perform reads. Server Actions validate, authenticate, authorize, and write. Client Components own forms and optimistic interaction state. `src/proxy.ts` attaches Clerk request context but does not replace page- or action-level authorization.
+Server Components perform reads. Server Actions validate, authenticate, authorize, and write. Client Components own forms and optimistic interaction state. Better Auth stores sessions and credential accounts in PostgreSQL. Protected pages and actions resolve the complete server session rather than trusting cookie presence.
 
 ## Source layout
 
-| Path                   | Responsibility                                                           |
-| ---------------------- | ------------------------------------------------------------------------ |
-| `src/app/(landing)`    | Landing, about, and contact pages                                        |
-| `src/app/(main)`       | Feed, article, create, and profile pages                                 |
-| `src/app/actions`      | Post, interaction, comment, and feedback mutations                       |
-| `src/app/api/webhooks` | Signed Clerk-to-database user synchronization                            |
-| `src/components`       | Application components and shadcn/ui-compatible primitives               |
-| `src/lib/prisma.ts`    | Prisma 7 generated client, PostgreSQL adapter, and development singleton |
-| `src/lib/app-url.ts`   | Validated canonical origin and absolute URL construction                 |
-| `src/proxy.ts`         | Clerk proxy matcher                                                      |
-| `prisma/schema.prisma` | PostgreSQL domain model                                                  |
-| `prisma/migrations`    | Ordered production schema history                                        |
+| Path                        | Responsibility                                                           |
+| --------------------------- | ------------------------------------------------------------------------ |
+| `src/app/(landing)`         | Landing, about, and contact pages                                        |
+| `src/app/(main)`            | Feed, article, create, and profile pages                                 |
+| `src/app/(auth)`            | Email-and-password sign-in and sign-up pages                             |
+| `src/app/actions`           | Post, interaction, comment, and feedback mutations                       |
+| `src/app/api/auth/[...all]` | Better Auth HTTP handler                                                 |
+| `src/components`            | Application components and shadcn/ui-compatible primitives               |
+| `src/lib/auth.ts`           | Better Auth configuration and Prisma adapter                             |
+| `src/lib/auth-session.ts`   | Current-user interface for Server Components and Server Actions          |
+| `src/lib/auth-client.ts`    | Browser sign-in, sign-up, and sign-out client                            |
+| `src/lib/prisma.ts`         | Prisma 7 generated client, PostgreSQL adapter, and development singleton |
+| `src/lib/app-url.ts`        | Validated canonical origin and absolute URL construction                 |
+| `prisma/schema.prisma`      | PostgreSQL domain and auth model                                         |
+| `prisma/migrations`         | Ordered production schema history                                        |
 
 ## Routes
 
-| Route                 | Access        | Behavior                                                      |
-| --------------------- | ------------- | ------------------------------------------------------------- |
-| `/`                   | Public        | Product landing page                                          |
-| `/about`              | Public        | Product background                                            |
-| `/contact-us`         | Public        | Validates and stores a `Feedback` submission                  |
-| `/posts`              | Public        | Lists posts newest first                                      |
-| `/posts/[slug]`       | Public        | Renders Markdown; `[slug]` is currently the post cuid         |
-| `/create`             | Signed in     | Creates a post through a Server Action                        |
-| `/profile/[username]` | Public        | Shows that user's posts, likes, and bookmarks                 |
-| `/api/webhooks`       | Clerk webhook | Verifies Svix and syncs created, updated, or deleted users    |
-| `/robots.txt`         | Public        | Uses the canonical origin and blocks `/api/`                  |
-| `/sitemap.xml`        | Public        | Dynamically reads current posts and username-bearing profiles |
+| Route                 | Access    | Behavior                                                      |
+| --------------------- | --------- | ------------------------------------------------------------- |
+| `/`                   | Public    | Product landing page                                          |
+| `/about`              | Public    | Product background                                            |
+| `/contact-us`         | Public    | Validates and stores a `Feedback` submission                  |
+| `/posts`              | Public    | Lists posts newest first                                      |
+| `/posts/[slug]`       | Public    | Renders Markdown; `[slug]` is currently the post cuid         |
+| `/create`             | Signed in | Creates a post through a Server Action                        |
+| `/profile/[username]` | Public    | Shows that user's posts, likes, and bookmarks                 |
+| `/sign-in`            | Public    | Creates a database-backed Better Auth session                 |
+| `/sign-up`            | Public    | Creates a user and credential account                         |
+| `/api/auth/[...all]`  | Public    | Better Auth endpoint family with origin and rate-limit checks |
+| `/robots.txt`         | Public    | Uses the canonical origin and blocks `/api/`                  |
+| `/sitemap.xml`        | Public    | Dynamically reads current posts and username-bearing profiles |
 
 Missing posts and profiles use the application not-found response. Only an authenticated post owner can delete a post; the owner-only control is also hidden from other profile visitors.
 
 ## Data model and invariants
 
-| Model      | Purpose                           | Important invariants                                      |
-| ---------- | --------------------------------- | --------------------------------------------------------- |
-| `User`     | Application copy of a Clerk user  | Clerk ID primary key; email and non-null usernames unique |
-| `Post`     | Title, summary, and Markdown body | Belongs to one user                                       |
-| `PostLike` | A user's like on a post           | One row per `(userId, postId)`                            |
-| `Bookmark` | A user's saved post               | One row per `(userId, postId)`                            |
-| `Comment`  | Text attached to a post           | Ordered by creation time when displayed                   |
-| `Feedback` | Public contact submission         | Independent of authentication                             |
+| Model          | Purpose                           | Important invariants                                           |
+| -------------- | --------------------------------- | -------------------------------------------------------------- |
+| `User`         | Auth identity and public profile  | Email and username unique; legacy IDs remain stable            |
+| `Session`      | Signed-in browser session         | Token unique; deleted with its user                            |
+| `Account`      | Authentication method             | Credential identity unique by issuer and account ID            |
+| `Verification` | Expiring verification token       | Indexed by identifier; currently unused without email delivery |
+| `Post`         | Title, summary, and Markdown body | Belongs to one user                                            |
+| `PostLike`     | A user's like on a post           | One row per `(userId, postId)`                                 |
+| `Bookmark`     | A user's saved post               | One row per `(userId, postId)`                                 |
+| `Comment`      | Text attached to a post           | Ordered by creation time when displayed                        |
+| `Feedback`     | Public contact submission         | Independent of authentication                                  |
 
 User and post deletion cascade through their owned relations. Interaction actions use compound unique keys and upserts, so retries cannot create duplicate likes or bookmarks.
 
@@ -74,9 +82,11 @@ Prisma 7 generates its client into ignored `src/generated/prisma`. `src/lib/pris
 
 `src/lib/app-url.ts` validates `APP_URL`, removes a trailing slash, and constructs absolute URLs. Root metadata, article metadata, share links, `robots.txt`, and the dynamic sitemap all use this module. Local development may omit the variable; every non-development environment must set it.
 
-### Identity mirror
+### Authentication
 
-The Clerk webhook verifies the raw body before interpreting it. Create and update events are idempotent upserts. Delete events remove the mirrored user and rely on database cascades. A valid Clerk session without a corresponding row cannot create relational application data, so production webhook delivery is part of the runtime contract.
+`src/lib/auth.ts` is the Better Auth module. It owns the Prisma adapter, production origin, trusted origin, password limits, and username rules. `src/lib/auth-session.ts` gives application callers one current-user interface and repeats full session validation for protected writes. Better Auth hashes new passwords and stores the result in `Account`; it stores opaque session tokens in `Session`.
+
+Five Clerk-era users remain in `User` so their posts and interactions keep the same foreign keys. They have no credential `Account` because Clerk had no password hash to migrate. Those users are intentionally locked. New unverified signups never inherit a legacy identity by matching its email.
 
 ## Main request flows
 
@@ -84,7 +94,7 @@ The Clerk webhook verifies the raw body before interpreting it. Create and updat
 
 1. `/create` rejects a signed-out visitor.
 2. The Server Action repeats authentication and validates bounded title, description, and Markdown content.
-3. Prisma creates the post under the mirrored Clerk user.
+3. Prisma creates the post under the Better Auth user.
 4. The action revalidates the feed and the client navigates to the new cuid route.
 
 Raw Markdown is rendered through `react-markdown`; raw HTML is not enabled.

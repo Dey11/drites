@@ -1,27 +1,13 @@
 import Link from "next/link";
-import { Suspense } from "react";
 
-import { SignInButton, SignedIn, SignedOut, UserButton } from "@clerk/nextjs";
-import { auth } from "@clerk/nextjs/server";
+import { getCurrentUser } from "@/lib/auth-session";
 
-import { prisma } from "@/lib/prisma";
-
+import SignOutButton from "./auth/sign-out-button";
 import { H3 } from "./typography/h3";
 import { Button } from "./ui/button";
 
 const Header = async () => {
-  const session = await auth();
-  let user;
-  if (session.userId) {
-    user = await prisma.user.findUnique({
-      where: {
-        id: session.userId,
-      },
-      select: {
-        username: true,
-      },
-    });
-  }
+  const user = await getCurrentUser();
 
   return (
     <header className="flex border-b border-slate-400 p-3">
@@ -29,36 +15,23 @@ const Header = async () => {
         <Link href="/">
           <H3>Drites.</H3>
         </Link>
-        <Suspense
-          fallback={
-            <div className="size-8 animate-pulse rounded-full bg-gray-200" />
-          }
-        >
-          <SignedOut>
-            <Button asChild>
-              <SignInButton
-                mode="modal"
-                forceRedirectUrl={"/posts"}
-                signUpForceRedirectUrl={"/posts"}
-              />
+        {user ? (
+          <div className="flex items-center gap-x-2">
+            {user.username ? (
+              <Button asChild className="px-3 text-sm font-medium">
+                <Link href={`/profile/${user.username}`}>Profile</Link>
+              </Button>
+            ) : null}
+            <Button asChild className="px-3 text-sm font-medium">
+              <Link href="/create">Create Post</Link>
             </Button>
-          </SignedOut>
-          <SignedIn>
-            <div className="flex items-center gap-x-2">
-              {user?.username && (
-                <Link href={`/profile/${user.username}`}>
-                  <Button className="px-3 text-sm font-medium">Profile</Button>
-                </Link>
-              )}
-              <Link href={"/create"}>
-                <Button className="px-3 text-sm font-medium">
-                  Create Post
-                </Button>
-              </Link>
-              <UserButton />
-            </div>
-          </SignedIn>
-        </Suspense>
+            <SignOutButton />
+          </div>
+        ) : (
+          <Button asChild>
+            <Link href="/sign-in">Sign in</Link>
+          </Button>
+        )}
       </div>
     </header>
   );

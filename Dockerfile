@@ -28,14 +28,12 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 FROM dependencies AS builder
 
 ARG APP_URL
-ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 
 ENV APP_URL=$APP_URL
-ENV NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 
 COPY . .
 
-RUN test -n "$APP_URL" && test -n "$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY"
+RUN test -n "$APP_URL"
 RUN pnpm build
 
 FROM dependencies AS migration

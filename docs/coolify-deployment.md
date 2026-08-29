@@ -30,21 +30,19 @@ The multi-stage `Dockerfile` produces two targets:
 
 Compose starts `migrate` once and starts `app` only after migration exits successfully. The app exposes port 3000 to Coolify's private network without publishing a host port. Its image-level health check requests `/robots.txt` every 30 seconds.
 
-Image builds receive only `APP_URL` and the public Clerk publishable key. The real database and Clerk server credentials enter containers at runtime and are not required during image construction.
+Image builds receive only `APP_URL`. The database URL and Better Auth secret enter containers at runtime and are not required during image construction.
 
 ## Environment
 
 Coolify must store these Compose variables:
 
-| Variable                            | Source                                         |
-| ----------------------------------- | ---------------------------------------------- |
-| `APP_URL`                           | `https://drites.sdey.me`                       |
-| `DATABASE_URL`                      | Authorized Neon URL with `sslmode=verify-full` |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Historical Drites production Clerk project     |
-| `CLERK_SECRET_KEY`                  | Historical Drites production Clerk project     |
-| `SIGNING_SECRET`                    | Drites Clerk webhook signing secret            |
+| Variable             | Source                                           |
+| -------------------- | ------------------------------------------------ |
+| `APP_URL`            | `https://drites.sdey.me`                         |
+| `DATABASE_URL`       | Authorized Neon pooled TLS URL                   |
+| `BETTER_AUTH_SECRET` | One stable value generated with 32+ random bytes |
 
-The Compose `${VARIABLE:?message}` form makes every value mandatory. Keep the four server-side values out of source, image build arguments, and logs. The Clerk publishable key is public by design and Next.js embeds it in the browser bundle.
+The Compose `${VARIABLE:?message}` form makes every value mandatory. Keep both server-side secrets out of source, image build arguments, and logs. Rotating `BETTER_AUTH_SECRET` invalidates active sessions.
 
 ## Local packaging check
 
@@ -70,25 +68,13 @@ Coolify can deploy and health-check the container before public DNS exists, but 
 
 Do not proxy the database or publish port 3000 through DNS. DNS points only the hostname at Coolify's public ingress.
 
-The required public record is an `A` record for host `drites` pointing to `144.24.2.197`. Start with proxying disabled if the DNS provider offers an HTTP proxy, so Coolify can complete its Let's Encrypt challenge. A short TTL such as 300 seconds is useful during launch.
+The wildcard CNAME for `sdey.me` resolves `drites.sdey.me` through `cooldash.xyz` to `144.24.2.197`. An explicit `drites` CNAME is optional. Coolify owns the valid Let's Encrypt certificate for the application hostname.
 
 ## Current deployment state
 
-Coolify reports the application `running:healthy`. The production Compose deployment completed on 2026-08-29, its migration service exited successfully, and forced-hostname checks returned 200 for `/robots.txt`, `/posts`, the recovered article, and `/sitemap.xml`.
+The pre-migration Coolify release reports `running:healthy`. DNS, TLS, public routes, the recovered article, and the database are reachable. The Clerk client embedded in that release fails after hydration because its former custom domain is gone. The Better Auth replacement is the pending release.
 
-Without DNS, HTTPS currently presents Coolify's Traefik default certificate. This is expected but not suitable for public use. Add the record above, wait for resolution, then verify certificate issuance.
-
-## Clerk webhook
-
-After trusted HTTPS works, set the production webhook endpoint to:
-
-```text
-POST https://drites.sdey.me/api/webhooks
-```
-
-Subscribe to `user.created`, `user.updated`, and `user.deleted`. Send a test event, confirm a 2xx response, and verify that it creates or updates one Prisma `User` row without logging the body.
-
-The recovered Clerk production instance still uses `drites.site` as its primary domain. Its required `clerk.drites.site` and `accounts.drites.site` CNAMEs no longer resolve, so sign-in will remain unavailable even after the Drites application DNS record is added. Either restore that old domain's Clerk records or explicitly migrate the Clerk primary domain to the new host before the signed-in acceptance pass.
+The Better Auth release removes all Clerk DNS, webhook, and runtime dependencies. After deploying it, delete `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, and `SIGNING_SECRET` from this Coolify application. Do not delete `DATABASE_URL` or `APP_URL`.
 
 ## Release verification
 
@@ -96,7 +82,7 @@ The recovered Clerk production instance still uses `drites.site` as its primary 
 2. Confirm `migrate` exits 0 and the `app` container reports healthy.
 3. Check `/`, `/posts`, the recovered article, `/about`, `/contact-us`, `/robots.txt`, and `/sitemap.xml`.
 4. Confirm canonical and Open Graph URLs use `https://drites.sdey.me`.
-5. Complete a signed-in create, like, bookmark, comment, and delete pass.
+5. Create an email-and-password account, sign out, sign back in, then complete a create, like, bookmark, comment, and delete pass.
 6. Confirm another account cannot delete the post and retries do not duplicate interactions.
 7. Restart the Compose application once and repeat the public health and recovered-article checks.
 

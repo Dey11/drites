@@ -5,7 +5,6 @@
 - Node.js 24
 - Corepack and pnpm 11.24.0
 - Docker with Docker Compose
-- A Clerk application for sign-in and webhook testing
 
 `package.json` pins pnpm and the supported Node range. `pnpm-workspace.yaml` records the dependencies permitted to run install-time build scripts.
 
@@ -24,25 +23,27 @@ The app runs at [http://localhost:3000](http://localhost:3000). PostgreSQL liste
 
 ## Environment variables
 
-| Variable                            | Required          | Browser-visible | Notes                                                                   |
-| ----------------------------------- | ----------------- | --------------- | ----------------------------------------------------------------------- |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Yes               | Yes             | Publishable key for the selected Clerk application                      |
-| `CLERK_SECRET_KEY`                  | Yes               | No              | Clerk server key                                                        |
-| `SIGNING_SECRET`                    | For user sync     | No              | Signing secret for `POST /api/webhooks`                                 |
-| `DATABASE_URL`                      | Yes               | No              | PostgreSQL URL; hosted connections must use TLS                         |
-| `APP_URL`                           | Outside local dev | No              | Canonical origin; local development defaults to `http://localhost:3000` |
+| Variable             | Required          | Browser-visible | Notes                                                                   |
+| -------------------- | ----------------- | --------------- | ----------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET` | Yes               | No              | At least 32 high-entropy characters; keep stable across restarts        |
+| `DATABASE_URL`       | Yes               | No              | PostgreSQL URL; hosted connections must use TLS                         |
+| `APP_URL`            | Outside local dev | No              | Canonical origin; local development defaults to `http://localhost:3000` |
 
 Both Next.js and the Prisma CLI load an ignored `.env`. Never add real values to `example.env`.
 
-## Clerk user synchronization
+## Authentication
 
-Clerk authenticates a visitor, while the local `User` row anchors posts and interactions. Configure this signed endpoint:
+Better Auth owns email-and-password registration, credentials, and database-backed sessions. The handler is mounted at `/api/auth/[...all]`. The application does not need an external auth dashboard, custom auth DNS, or a user-sync webhook.
 
-- Endpoint: `https://<public-origin>/api/webhooks`
-- Events: `user.created`, `user.updated`, and `user.deleted`
-- Signing secret: store it in `SIGNING_SECRET`
+Generate a local secret once:
 
-The handler verifies the raw request with Svix, upserts creates and updates, and deletes the mirrored user on `user.deleted`. Database cascades remove that user's posts and interactions. For local testing, expose port 3000 through a trusted HTTPS tunnel and temporarily register its URL.
+```bash
+openssl rand -base64 32
+```
+
+Store it only in the ignored `.env`. Public signup requires name, username, email, and a password of 12 to 128 characters. Email verification and password reset remain disabled until a mail provider is configured. Do not use throwaway passwords: there is no reset path yet.
+
+The database contains preserved Clerk-era users without credential accounts. Better Auth cannot sign those users in, and a same-email signup must not claim them. Recover them later through verified password reset or transfer content to an explicitly identified new user.
 
 ## Database workflow
 
@@ -86,7 +87,7 @@ pnpm build
 There is no automated test suite yet. Manually verify any affected path:
 
 1. Visit `/`, `/posts`, an article, `/about`, and `/contact-us` while signed out.
-2. Sign in and confirm the Clerk webhook creates the database user.
+2. Create an account at `/sign-up`, sign out, and sign back in at `/sign-in`.
 3. Create a Markdown post at `/create`.
 4. Like, bookmark, and comment on it; repeated like/bookmark requests must not create duplicates.
 5. Check Posts, Likes, and Bookmarks at `/profile/<username>`.
@@ -98,5 +99,6 @@ There is no automated test suite yet. Manually verify any affected path:
 
 - Profile likes and bookmarks are public.
 - Post URLs use database cuid values despite the route parameter being named `slug`.
-- Usernames are optional because Clerk may not supply one; profile links are emitted only when a username exists.
+- New registrations require usernames. Legacy users may still lack one, so profile links remain conditional.
+- Email verification and password reset are not configured. Public signups can enter addresses they do not own.
 - Public feedback is validated but has no application-level rate limiter. Add one if abuse becomes material.

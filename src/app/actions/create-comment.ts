@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 
-import { auth } from "@clerk/nextjs/server";
 import { z } from "zod";
 
+import { requireCurrentUser } from "@/lib/auth-session";
 import { prisma } from "@/lib/prisma";
 
 type PreviousStateType = {
@@ -22,10 +22,7 @@ export async function createComment(
   formData: FormData
 ) {
   try {
-    const session = await auth();
-    if (!session.userId) {
-      throw new Error("User not authenticated");
-    }
+    const user = await requireCurrentUser();
 
     const parsedComment = createCommentSchema.safeParse({
       postId: formData.get("postId"),
@@ -42,7 +39,7 @@ export async function createComment(
       data: {
         postId: parsedComment.data.postId,
         content: parsedComment.data.content,
-        userId: session.userId,
+        userId: user.id,
       },
     });
 

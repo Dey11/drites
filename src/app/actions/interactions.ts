@@ -1,7 +1,6 @@
 "use server";
 
-import { auth } from "@clerk/nextjs/server";
-
+import { requireCurrentUser } from "@/lib/auth-session";
 import { prisma } from "@/lib/prisma";
 
 type HandleLikeProps = {
@@ -19,30 +18,27 @@ export async function handleLike({ postId, liked }: HandleLikeProps): Promise<{
 }> {
   let success = false;
   try {
-    const session = await auth();
-    if (!session.userId) {
-      throw new Error("User not authenticated");
-    }
+    const user = await requireCurrentUser();
 
     if (liked) {
       await prisma.postLike.upsert({
         where: {
           userId_postId: {
             postId,
-            userId: session.userId,
+            userId: user.id,
           },
         },
         update: {},
         create: {
           postId,
-          userId: session.userId,
+          userId: user.id,
         },
       });
     } else {
       await prisma.postLike.deleteMany({
         where: {
           postId,
-          userId: session.userId,
+          userId: user.id,
         },
       });
     }
@@ -64,30 +60,27 @@ export async function handleBookmark({
   bookmarked,
 }: HandleBookmarkProps): Promise<boolean> {
   try {
-    const session = await auth();
-    if (!session.userId) {
-      throw new Error("User not authenticated");
-    }
+    const user = await requireCurrentUser();
 
     if (bookmarked) {
       await prisma.bookmark.upsert({
         where: {
           userId_postId: {
             postId,
-            userId: session.userId,
+            userId: user.id,
           },
         },
         update: {},
         create: {
           postId,
-          userId: session.userId,
+          userId: user.id,
         },
       });
     } else {
       await prisma.bookmark.deleteMany({
         where: {
           postId,
-          userId: session.userId,
+          userId: user.id,
         },
       });
     }

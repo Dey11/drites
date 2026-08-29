@@ -2,7 +2,6 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense, cache } from "react";
 
-import { auth } from "@clerk/nextjs/server";
 import Markdown from "react-markdown";
 
 import Avatar from "@/components/avatar";
@@ -11,6 +10,7 @@ import { H1 } from "@/components/typography/h1";
 import { H2 } from "@/components/typography/h2";
 import { H3 } from "@/components/typography/h3";
 import { H4 } from "@/components/typography/h4";
+import { getCurrentUser } from "@/lib/auth-session";
 import { prisma } from "@/lib/prisma";
 
 type Params = {
@@ -85,7 +85,7 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
 
 export default async function PostPage({ params }: Params) {
   const { slug } = await params;
-  const session = await auth();
+  const currentUser = await getCurrentUser();
 
   const post = await getPostById(slug);
 
@@ -157,7 +157,7 @@ export default async function PostPage({ params }: Params) {
         <ButtonsSection
           likes={post._count.likes}
           slug={slug}
-          userId={session.userId ? session.userId : null}
+          userId={currentUser?.id ?? null}
         />
       </Suspense>
     </div>
