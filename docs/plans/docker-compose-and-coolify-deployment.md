@@ -67,4 +67,8 @@ Next.js production builds receive only the public origin and Clerk publishable k
 
 ## Current status
 
-In progress. The user selected `main` as the deployment branch on 2026-08-29. No Coolify resource or DNS record has been changed yet.
+Deployment complete on 2026-08-29 at commit `b9694eafef6e90f4e463b030806e6bd09328b252`. Coolify application `wvn4soku68zbpycilhoy3pax` reports `running:healthy`; migrations completed and forced-hostname checks passed for the public feed, recovered article, sitemap, and robots output.
+
+The first queued build was cancelled after inspection showed Coolify injecting runtime secrets as Docker build arguments. Build-argument injection was disabled, the replacement deployment ran without that injection and without build cache, and normal cache use was restored afterward. Auto-deploy remains disabled.
+
+DNS is pending. `drites.sdey.me` must point to `144.24.2.197` before Coolify can issue a trusted certificate. Signed-in verification is also pending because the historical Clerk instance still depends on unresolved `drites.site` custom-domain records. No DNS or Clerk configuration was changed.

@@ -4,18 +4,20 @@ This runbook covers Drites on the personal Coolify instance at `https://drites.s
 
 ## Target
 
-| Setting          | Value                               |
-| ---------------- | ----------------------------------- |
-| Repository       | `Dey11/drites`                      |
-| Branch           | `main`                              |
-| Git source       | `dey-app` GitHub App                |
-| Build pack       | Docker Compose                      |
-| Compose location | `/docker-compose.coolify.yaml`      |
-| Server           | Personal Coolify `localhost` server |
-| Environment      | `production`                        |
-| Web service      | `app`                               |
-| Internal port    | `3000`                              |
-| Public origin    | `https://drites.sdey.me`            |
+| Setting          | Value                                      |
+| ---------------- | ------------------------------------------ |
+| Repository       | `Dey11/drites`                             |
+| Branch           | `main`                                     |
+| Deployed commit  | `b9694eafef6e90f4e463b030806e6bd09328b252` |
+| Application UUID | `wvn4soku68zbpycilhoy3pax`                 |
+| Git source       | `dey-app` GitHub App                       |
+| Build pack       | Docker Compose                             |
+| Compose location | `/docker-compose.coolify.yaml`             |
+| Server           | Personal Coolify `localhost` server        |
+| Environment      | `production`                               |
+| Web service      | `app`                                      |
+| Internal port    | `3000`                                     |
+| Public origin    | `https://drites.sdey.me`                   |
 
 The public service domain must target the internal container port, so Coolify's Compose domain value is `https://drites.sdey.me:3000`. The browser-facing URL remains the normal HTTPS origin without `:3000`; Coolify's proxy terminates TLS and forwards to port 3000 inside the Compose network.
 
@@ -68,6 +70,14 @@ Coolify can deploy and health-check the container before public DNS exists, but 
 
 Do not proxy the database or publish port 3000 through DNS. DNS points only the hostname at Coolify's public ingress.
 
+The required public record is an `A` record for host `drites` pointing to `144.24.2.197`. Start with proxying disabled if the DNS provider offers an HTTP proxy, so Coolify can complete its Let's Encrypt challenge. A short TTL such as 300 seconds is useful during launch.
+
+## Current deployment state
+
+Coolify reports the application `running:healthy`. The production Compose deployment completed on 2026-08-29, its migration service exited successfully, and forced-hostname checks returned 200 for `/robots.txt`, `/posts`, the recovered article, and `/sitemap.xml`.
+
+Without DNS, HTTPS currently presents Coolify's Traefik default certificate. This is expected but not suitable for public use. Add the record above, wait for resolution, then verify certificate issuance.
+
 ## Clerk webhook
 
 After trusted HTTPS works, set the production webhook endpoint to:
@@ -77,6 +87,8 @@ POST https://drites.sdey.me/api/webhooks
 ```
 
 Subscribe to `user.created`, `user.updated`, and `user.deleted`. Send a test event, confirm a 2xx response, and verify that it creates or updates one Prisma `User` row without logging the body.
+
+The recovered Clerk production instance still uses `drites.site` as its primary domain. Its required `clerk.drites.site` and `accounts.drites.site` CNAMEs no longer resolve, so sign-in will remain unavailable even after the Drites application DNS record is added. Either restore that old domain's Clerk records or explicitly migrate the Clerk primary domain to the new host before the signed-in acceptance pass.
 
 ## Release verification
 

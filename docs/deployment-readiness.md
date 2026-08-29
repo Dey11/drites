@@ -2,9 +2,9 @@
 
 ## Current status
 
-The repository is code-ready for a Docker Compose deployment. The framework and toolchain are current, lint/type/build checks pass, the initial migration is committed and applied to the authorized Neon database, and the recoverable Drites content has been restored there.
+The Docker Compose application is deployed and healthy on the personal Coolify server. The framework and toolchain are current, lint/type/build checks pass, the initial migration is applied to the authorized Neon database, and the recoverable Drites content is available through the deployed container.
 
-No Coolify application, DNS record, production Clerk configuration, or deployment has been created. Production readiness still depends on those external steps and a signed-in acceptance pass against the deployed service.
+Public launch still depends on the `drites.sdey.me` DNS record, trusted certificate issuance, repair or migration of Clerk's dead `drites.site` custom-domain records, and a signed-in acceptance pass.
 
 ## Completed repository work
 
@@ -24,11 +24,12 @@ No Coolify application, DNS record, production Clerk configuration, or deploymen
 
 ## Remaining launch work
 
-- [ ] Create the Drites project/application on the resolved personal Coolify server.
+- [x] Create the Drites project/application on the resolved personal Coolify server.
 - [ ] Point the `drites.sdey.me` DNS record at the personal Coolify server.
-- [ ] Configure the production Clerk keys and signed webhook for the final domain.
-- [ ] Store the authorized Neon connection and remaining secrets in Coolify.
-- [ ] Deploy the branch/commit selected by the owner and verify Node.js 24 in the build log.
+- [ ] Repair the historical Clerk custom domain or migrate Clerk to the final domain.
+- [ ] Configure and test the signed Clerk webhook for the final domain.
+- [x] Store the authorized Neon connection and historical Drites Clerk credentials in Coolify.
+- [x] Deploy the owner-selected `main` commit and verify the Node.js 24 container build.
 - [ ] Complete the signed-out and signed-in product acceptance pass.
 - [ ] Confirm Neon backups/recovery policy and application log retention.
 - [ ] Decide whether application-level rate limiting is needed for public feedback before announcing the site broadly.
@@ -101,7 +102,8 @@ The recovered author ID belongs to the historical Clerk application. If producti
 - [x] `pnpm typecheck` succeeds.
 - [x] `pnpm format:check` succeeds.
 - [x] `pnpm build` succeeds with production-equivalent configuration and database access.
-- [ ] The Coolify process answers `/robots.txt` and survives a restart.
+- [x] The Coolify process answers `/robots.txt` through forced hostname resolution.
+- [ ] The public HTTPS origin answers with a trusted certificate and survives a restart.
 
 ### Product
 

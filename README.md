@@ -2,7 +2,7 @@
 
 Drites is a small community publishing application for Markdown posts. Readers can browse articles and profiles; signed-in writers can publish, like, bookmark, comment, and manage their own posts. Next.js owns the web and server layers, Clerk owns identity, and PostgreSQL stores application data through Prisma.
 
-The repository is prepared for deployment to the personal Coolify instance at `https://drites.sdey.me`. Deployment itself is a separate, explicitly authorized step; see the [Coolify runbook](docs/coolify-deployment.md).
+The application is deployed as a healthy Docker Compose workload on the personal Coolify instance. Public access at `https://drites.sdey.me` is pending its DNS record and trusted certificate. See the [Coolify runbook](docs/coolify-deployment.md).
 
 ## Stack
 
