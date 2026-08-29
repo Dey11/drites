@@ -1,13 +1,14 @@
 # Drites documentation
 
-This directory holds maintainer documentation. The root [README](../README.md) remains the quickest path to a local application.
+This directory contains maintainer-facing documentation. The root [README](../README.md) is the shortest path to a local application.
 
 ## Guides
 
-| Document                                        | Purpose                                                               |
-| ----------------------------------------------- | --------------------------------------------------------------------- |
-| [Local development](development.md)             | Environment, database, Clerk webhook, commands, and manual checks     |
-| [Architecture](architecture.md)                 | Runtime boundaries, routes, data model, and important request flows   |
-| [Deployment readiness](deployment-readiness.md) | Launch blockers, production contract, rollout order, and verification |
+| Document                                        | Purpose                                                         |
+| ----------------------------------------------- | --------------------------------------------------------------- |
+| [Local development](development.md)             | Toolchain, environment, database workflow, Clerk, and checks    |
+| [Architecture](architecture.md)                 | Runtime boundaries, routes, data model, and request flows       |
+| [Deployment readiness](deployment-readiness.md) | Current release state, production contract, and acceptance pass |
+| [Coolify deployment](coolify-deployment.md)     | Exact handoff for the planned `drites.sdey.me` deployment       |
 
-Plans for future major features, migrations, or architectural work belong in `docs/plans/`. Add that directory when the first such plan is written rather than filling it with placeholder files.
+Living plans for major features, migrations, and architectural work belong in [`docs/plans`](plans/).

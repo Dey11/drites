@@ -2,110 +2,101 @@
 
 ## Prerequisites
 
-- Node.js 20 LTS
-- pnpm 9
+- Node.js 24
+- Corepack and pnpm 11.24.0
 - Docker with Docker Compose
 - A Clerk application for sign-in and webhook testing
 
-The repository uses pnpm because `pnpm-lock.yaml` is the committed lockfile. Use pnpm 9 for now. pnpm 10 and 11 require an explicit dependency build-script policy, which the repository has not recorded yet.
+`package.json` pins pnpm and the supported Node range. `pnpm-workspace.yaml` records the dependencies permitted to run install-time build scripts.
 
 ## First run
 
 ```bash
-pnpm install
+corepack enable
+pnpm install --frozen-lockfile
 cp example.env .env
 docker compose up -d db
-pnpm exec prisma db push
+pnpm db:deploy
 pnpm dev
 ```
 
-The app runs at [http://localhost:3000](http://localhost:3000). The local PostgreSQL container exposes `localhost:5432` and stores its data in the `db_data` Docker volume.
-
-The Compose credentials are development defaults. Do not reuse them in a hosted database.
+The app runs at [http://localhost:3000](http://localhost:3000). PostgreSQL listens on `localhost:5432` and persists in the `db_data` Docker volume. These credentials are disposable development defaults; never reuse them for a hosted database.
 
 ## Environment variables
 
-| Variable                            | Required                    | Browser-visible | Notes                                                                                   |
-| ----------------------------------- | --------------------------- | --------------- | --------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Yes                         | Yes             | Clerk publishable key for the selected Clerk application                                |
-| `CLERK_SECRET_KEY`                  | Yes                         | No              | Clerk server key                                                                        |
-| `SIGNING_SECRET`                    | Yes for user sync           | No              | Signing secret for the Clerk webhook endpoint                                           |
-| `DATABASE_URL`                      | Yes                         | No              | PostgreSQL URL consumed by Prisma                                                       |
-| `NEXT_PUBLIC_APP_URL`               | Yes for correct share links | Yes             | Local value is `http://localhost:3000`; production must use the canonical public origin |
+| Variable                            | Required          | Browser-visible | Notes                                                                   |
+| ----------------------------------- | ----------------- | --------------- | ----------------------------------------------------------------------- |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Yes               | Yes             | Publishable key for the selected Clerk application                      |
+| `CLERK_SECRET_KEY`                  | Yes               | No              | Clerk server key                                                        |
+| `SIGNING_SECRET`                    | For user sync     | No              | Signing secret for `POST /api/webhooks`                                 |
+| `DATABASE_URL`                      | Yes               | No              | PostgreSQL URL; hosted connections must use TLS                         |
+| `APP_URL`                           | Outside local dev | No              | Canonical origin; local development defaults to `http://localhost:3000` |
 
-Use an ignored `.env` file so both Next.js and the Prisma CLI can read `DATABASE_URL`. Do not add real values to `example.env`.
+Both Next.js and the Prisma CLI load an ignored `.env`. Never add real values to `example.env`.
 
 ## Clerk user synchronization
 
-Authentication succeeds through Clerk, but application writes also require a matching row in the Prisma `User` table. `POST /api/webhooks` creates or updates that row.
-
-Configure a Clerk webhook endpoint with these values:
+Clerk authenticates a visitor, while the local `User` row anchors posts and interactions. Configure this signed endpoint:
 
 - Endpoint: `https://<public-origin>/api/webhooks`
-- Events: `user.created` and `user.updated`
-- Signing secret: copy it into `SIGNING_SECRET`
+- Events: `user.created`, `user.updated`, and `user.deleted`
+- Signing secret: store it in `SIGNING_SECRET`
 
-For local testing, expose port 3000 through a trusted HTTPS tunnel and register the tunnel URL temporarily. Restart the development server after changing the signing secret.
-
-The current handler does not process `user.deleted`. It also assumes at least one email address and expects the username to be available. These are recorded as launch work in [deployment readiness](deployment-readiness.md).
+The handler verifies the raw request with Svix, upserts creates and updates, and deletes the mirrored user on `user.deleted`. Database cascades remove that user's posts and interactions. For local testing, expose port 3000 through a trusted HTTPS tunnel and temporarily register its URL.
 
 ## Database workflow
 
-The schema is in `prisma/schema.prisma`.
+The schema is in `prisma/schema.prisma`, CLI configuration is in `prisma.config.ts`, and committed migrations are in `prisma/migrations`.
 
-This repository has no committed migration yet. For a disposable local database, synchronize the schema with:
-
-```bash
-pnpm exec prisma db push
-```
-
-Before the first deployment, create the initial migration once and commit the generated `prisma/migrations` directory:
+Apply the existing migration set without creating a new migration:
 
 ```bash
-pnpm exec prisma migrate dev --name init
+pnpm db:deploy
 ```
 
-After migrations exist, use `prisma migrate dev` for local schema changes and `prisma migrate deploy` for hosted environments. Never use `db push` in production.
+When intentionally changing the schema locally:
+
+```bash
+pnpm exec prisma migrate dev --name describe_the_change
+pnpm db:generate
+```
+
+Commit the schema and migration together. Hosted releases use only `pnpm db:deploy`; never use `migrate dev` or `db push` against hosted data.
 
 Useful local commands:
 
 ```bash
-pnpm exec prisma generate
+pnpm db:generate
 pnpm exec prisma studio
 docker compose logs db
 docker compose stop db
 ```
 
-`docker compose stop db` keeps the local database volume. Removing the volume deletes local data and requires explicit intent.
+Stopping Compose keeps `db_data`. Removing that volume deletes local data and requires explicit intent.
 
 ## Quality checks
 
 ```bash
 pnpm lint
-pnpm exec tsc --noEmit
-pnpm exec prettier --check .
+pnpm typecheck
+pnpm format:check
 pnpm build
 ```
 
-`next.config.ts` currently allows production builds to continue past ESLint errors, so a green build does not replace a separate lint run.
+There is no automated test suite yet. Manually verify any affected path:
 
-Lint is currently red. The ESLint config references `eslint-plugin-n` and `eslint-plugin-check-file`, but neither package is installed. Existing source violations remain after that configuration issue. The deployment checklist tracks this as launch work.
-
-No automated tests are configured. Until focused tests exist, manually verify behavior affected by a change:
-
-1. Visit `/`, `/posts`, a post detail page, `/about`, and `/contact-us` while signed out.
-2. Sign in and confirm the Clerk webhook has created the database user.
+1. Visit `/`, `/posts`, an article, `/about`, and `/contact-us` while signed out.
+2. Sign in and confirm the Clerk webhook creates the database user.
 3. Create a Markdown post at `/create`.
-4. Like, bookmark, and comment on the post.
-5. Open `/profile/<username>` and check Posts, Likes, and Bookmarks.
-6. Delete the post from its author's profile and confirm another user cannot delete it.
-7. Submit the contact form and inspect the stored `Feedback` row.
+4. Like, bookmark, and comment on it; repeated like/bookmark requests must not create duplicates.
+5. Check Posts, Likes, and Bookmarks at `/profile/<username>`.
+6. Confirm only the author sees the delete control and that server authorization rejects another user.
+7. Delete the post and submit the contact form, including one forced error path.
+8. Check `/robots.txt` and `/sitemap.xml` against the configured `APP_URL`.
 
-## Current rough edges
+## Known product constraints
 
-- The landing page links its writer call to `/posts/create`, but the implemented route is `/create`.
-- A profile exposes its likes and bookmarks to every visitor, not only its owner.
-- Usernames are optional in the database even though profile URLs depend on them.
-- The repository uses React 19 RC with React 18 type packages. Verify this combination before dependency upgrades or deployment.
-
-These notes describe current behavior. They are not promises to preserve it.
+- Profile likes and bookmarks are public.
+- Post URLs use database cuid values despite the route parameter being named `slug`.
+- Usernames are optional because Clerk may not supply one; profile links are emitted only when a username exists.
+- Public feedback is validated but has no application-level rate limiter. Add one if abuse becomes material.
