@@ -1,5 +1,7 @@
 import { MetadataRoute } from "next";
 
+import { absoluteUrl } from "@/lib/app-url";
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
@@ -7,6 +9,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: ["/api/"],
     },
-    sitemap: "https://drites.site/sitemap.xml", // Replace with your actual domain
+    sitemap: absoluteUrl("/sitemap.xml"),
   };
 }

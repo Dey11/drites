@@ -1,11 +1,10 @@
 import { Metadata } from "next";
 import { Montserrat } from "next/font/google";
 
-import { Analytics } from "@vercel/analytics/react";
-import { SpeedInsights } from "@vercel/speed-insights/next";
+import { ClerkProvider } from "@clerk/nextjs";
 import NextTopLoader from "nextjs-toploader";
 
-import Providers from "@/components/providers";
+import { appUrl } from "@/lib/app-url";
 
 import "./globals.css";
 
@@ -31,14 +30,14 @@ export const metadata: Metadata = {
     "cs",
     "writers community",
   ],
-  metadataBase: new URL("https://drites.site"),
+  metadataBase: new URL(appUrl),
   alternates: {
     canonical: "/",
   },
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://drites.site",
+    url: appUrl,
     title: "Drites. - Express Your Ideas",
     description:
       "A modern blogging platform for sharing ideas, stories, and knowledge.",
@@ -63,17 +62,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <Providers>
-      <html lang="en">
-        <SpeedInsights />
-        <Analytics />
-        <body
-          className={`${montserrat.variable} tracking-wide text-brand-text antialiased`}
-        >
+    <html lang="en">
+      <body
+        className={`${montserrat.variable} text-brand-text tracking-wide antialiased`}
+      >
+        <ClerkProvider>
           <NextTopLoader showSpinner={false} color="#8bd3dd" />
           <main className="mx-auto">{children}</main>
-        </body>
-      </html>
-    </Providers>
+        </ClerkProvider>
+      </body>
+    </html>
   );
 }

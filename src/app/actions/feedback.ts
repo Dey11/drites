@@ -1,6 +1,15 @@
 "use server";
 
+import { z } from "zod";
+
 import { prisma } from "@/lib/prisma";
+
+const feedbackSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  email: z.email().max(320),
+  subject: z.string().trim().min(1).max(200),
+  message: z.string().trim().min(1).max(10_000),
+});
 
 export async function createFeedback(form: {
   name: string;
@@ -9,19 +18,16 @@ export async function createFeedback(form: {
   message: string;
 }) {
   try {
-    const { name, email, subject, message } = form;
+    const parsedFeedback = feedbackSchema.safeParse(form);
 
-    if (!name || !email || !subject || !message) {
-      throw new Error("All fields are required");
+    if (!parsedFeedback.success) {
+      throw new Error(
+        parsedFeedback.error.issues[0]?.message ?? "Invalid feedback"
+      );
     }
 
-    const newFeedback = await prisma.feedback.create({
-      data: {
-        name,
-        email,
-        subject,
-        message,
-      },
+    await prisma.feedback.create({
+      data: parsedFeedback.data,
     });
 
     return {

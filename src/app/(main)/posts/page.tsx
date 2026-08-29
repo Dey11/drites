@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Bookmark, Heart } from "lucide-react";
 
 import { H2 } from "@/components/typography/h2";
+import { absoluteUrl } from "@/lib/app-url";
 import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = {
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Latest Posts | Drites",
     description: "Explore the latest posts and articles on Drites platform",
-    url: "https://drites.site/posts",
+    url: absoluteUrl("/posts"),
     siteName: "Drites",
     locale: "en_US",
     type: "website",
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
   },
 };
 
-const page = async () => {
+const PostsPage = async () => {
   const allPosts = await prisma.post.findMany({
     orderBy: {
       createdAt: "desc",
@@ -41,9 +42,9 @@ const page = async () => {
           username: true,
         },
       },
-      likes: {
+      _count: {
         select: {
-          id: true,
+          likes: true,
         },
       },
     },
@@ -61,9 +62,9 @@ const page = async () => {
             <PostCard
               id={post.id}
               title={post.title}
-              description={post.description!}
-              likes={post.likes.length}
-              author={post.author.username!}
+              description={post.description}
+              likes={post._count.likes}
+              author={post.author.username ?? "Writer"}
               createdAt={post.createdAt.toLocaleDateString("en-US", {
                 year: "numeric",
                 month: "long",
@@ -77,7 +78,7 @@ const page = async () => {
   );
 };
 
-export default page;
+export default PostsPage;
 
 type PostType = {
   id: string;

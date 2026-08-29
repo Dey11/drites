@@ -2,7 +2,7 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 
-import { Bookmark, Heart } from "lucide-react";
+import { Bookmark } from "lucide-react";
 
 import { handleBookmark } from "@/app/actions/interactions";
 import { cn } from "@/lib/utils";
@@ -21,7 +21,7 @@ export default function BookmarkButton({
   const [userBookmarked, setUserBookmarked] = useState<boolean>(isBookmarked);
   const [optimisticBookmark, setOptimisticBookmark] =
     useOptimistic<boolean>(userBookmarked);
-  const [isPending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
 
   async function handleSubmit() {
     startTransition(async () => {

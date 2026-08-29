@@ -1,5 +1,8 @@
 import { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+
+import { auth } from "@clerk/nextjs/server";
 
 import Avatar from "@/components/avatar";
 import ProfileTabSection from "@/components/profile/profile-tabs";
@@ -11,13 +14,13 @@ type ProfileProps = {
   }>;
 };
 
-async function getUserByUsername(username: string) {
-  return await prisma.user.findFirst({
+const getUserByUsername = cache((username: string) =>
+  prisma.user.findUnique({
     where: {
       username,
     },
-  });
-}
+  })
+);
 
 export async function generateMetadata({
   params,
@@ -58,26 +61,26 @@ export async function generateMetadata({
 export default async function ProfilePage({ params }: ProfileProps) {
   const { username } = await params;
 
-  const user = await prisma.user.findFirst({
-    where: {
-      username,
-    },
-  });
+  const user = await getUserByUsername(username);
 
   if (!user) {
-    redirect("/not-found");
+    notFound();
   }
+
+  const session = await auth();
 
   const [allPosts, bookmarkedPosts, likedPosts] = await Promise.all([
     prisma.post.findMany({
       where: {
-        authorId: user?.id,
+        authorId: user.id,
       },
+      orderBy: { createdAt: "desc" },
     }),
     prisma.bookmark.findMany({
       where: {
-        userId: user?.id,
+        userId: user.id,
       },
+      orderBy: { createdAt: "desc" },
       select: {
         post: {
           select: {
@@ -91,8 +94,9 @@ export default async function ProfilePage({ params }: ProfileProps) {
     }),
     prisma.postLike.findMany({
       where: {
-        userId: user?.id,
+        userId: user.id,
       },
+      orderBy: { createdAt: "desc" },
       select: {
         post: {
           select: {
@@ -121,6 +125,7 @@ export default async function ProfilePage({ params }: ProfileProps) {
         posts={allPosts}
         bookmarks={bookmarkedPosts}
         likes={likedPosts}
+        canDelete={session.userId === user.id}
       />
     </div>
   );

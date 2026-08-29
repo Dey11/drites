@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { auth } from "@clerk/nextjs/server";
+import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
 
@@ -10,6 +11,11 @@ type PreviousStateType = {
   success: boolean;
   message: string;
 };
+
+const createCommentSchema = z.object({
+  postId: z.string().min(1),
+  content: z.string().trim().min(1).max(5_000),
+});
 
 export async function createComment(
   previousState: PreviousStateType | null,
@@ -21,22 +27,26 @@ export async function createComment(
       throw new Error("User not authenticated");
     }
 
-    const postId = formData.get("postId") as string;
-    const content = formData.get("comment") as string;
+    const parsedComment = createCommentSchema.safeParse({
+      postId: formData.get("postId"),
+      content: formData.get("comment"),
+    });
 
-    if (!postId || !content) {
-      throw new Error("All fields are required");
+    if (!parsedComment.success) {
+      throw new Error(
+        parsedComment.error.issues[0]?.message ?? "Invalid comment"
+      );
     }
 
-    const newComment = await prisma.comment.create({
+    await prisma.comment.create({
       data: {
-        postId,
-        content,
+        postId: parsedComment.data.postId,
+        content: parsedComment.data.content,
         userId: session.userId,
       },
     });
 
-    revalidatePath(`posts/${formData.get("postId")}`);
+    revalidatePath(`/posts/${parsedComment.data.postId}`);
 
     return {
       success: true,

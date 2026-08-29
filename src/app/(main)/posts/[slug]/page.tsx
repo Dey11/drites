@@ -1,6 +1,6 @@
 import { Metadata } from "next";
-import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import { Suspense, cache } from "react";
 
 import { auth } from "@clerk/nextjs/server";
 import Markdown from "react-markdown";
@@ -17,12 +17,10 @@ type Params = {
   params: Promise<{ slug: string }>;
 };
 
-export async function generateMetadata(props: Params): Promise<Metadata> {
-  const { slug } = await props.params;
-
-  const post = await prisma.post.findUnique({
+const getPostById = cache((id: string) =>
+  prisma.post.findUnique({
     where: {
-      id: slug,
+      id,
     },
     select: {
       title: true,
@@ -36,8 +34,18 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
       },
       createdAt: true,
       updatedAt: true,
+      _count: {
+        select: {
+          likes: true,
+        },
+      },
     },
-  });
+  })
+);
+
+export async function generateMetadata(props: Params): Promise<Metadata> {
+  const { slug } = await props.params;
+  const post = await getPostById(slug);
 
   if (!post) {
     return {
@@ -53,7 +61,7 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
     title: post.title,
     description: description,
     keywords: keywords,
-    authors: [{ name: post.author.name || post.author.username! }],
+    authors: [{ name: post.author.name ?? post.author.username ?? "Drites" }],
     alternates: {
       canonical: `/posts/${slug}`,
     },
@@ -62,9 +70,9 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
       url: `/posts/${slug}`,
       title: post.title,
       description: description,
-      publishedTime: post.createdAt.toDateString(),
-      modifiedTime: post.updatedAt.toDateString(),
-      authors: post.author.name,
+      publishedTime: post.createdAt.toISOString(),
+      modifiedTime: post.updatedAt.toISOString(),
+      authors: post.author.name ? [post.author.name] : undefined,
       section: "Blog",
     },
     twitter: {
@@ -78,32 +86,11 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
 export default async function PostPage({ params }: Params) {
   const { slug } = await params;
   const session = await auth();
-  let isLoggedIn = false;
 
-  if (session.userId) {
-    isLoggedIn = true;
-  }
-
-  const post = await prisma.post.findUnique({
-    where: {
-      id: slug,
-    },
-    select: {
-      title: true,
-      content: true,
-      author: {
-        select: {
-          username: true,
-          name: true,
-        },
-      },
-      createdAt: true,
-      likes: true,
-    },
-  });
+  const post = await getPostById(slug);
 
   if (!post) {
-    redirect("/not-found");
+    notFound();
   }
 
   return (
@@ -155,7 +142,7 @@ export default async function PostPage({ params }: Params) {
             </code>
           ),
           blockquote: ({ children }) => (
-            <blockquote className="border-l-4 border-gray-300 pl-4 italic text-gray-600 dark:border-gray-700 dark:text-gray-400">
+            <blockquote className="border-l-4 border-gray-300 pl-4 text-gray-600 italic dark:border-gray-700 dark:text-gray-400">
               {children}
             </blockquote>
           ),
@@ -168,7 +155,7 @@ export default async function PostPage({ params }: Params) {
 
       <Suspense>
         <ButtonsSection
-          likes={post.likes.length}
+          likes={post._count.likes}
           slug={slug}
           userId={session.userId ? session.userId : null}
         />
@@ -176,15 +163,3 @@ export default async function PostPage({ params }: Params) {
     </div>
   );
 }
-
-// export async function generateStaticParams() {
-//   const posts = await prisma.post.findMany({
-//     select: {
-//       id: true,
-//     },
-//   });
-
-//   return posts.map((post) => ({
-//     slug: post.id,
-//   }));
-// }

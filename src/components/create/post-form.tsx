@@ -14,7 +14,7 @@ export default function CreateForm() {
   const [state, formAction, isPending] = useActionState(createPost, null);
 
   if (state?.success) {
-    redirect("/posts/" + state.message);
+    redirect(`/posts/${state.message}`);
   }
 
   return (
@@ -28,6 +28,7 @@ export default function CreateForm() {
           type="text"
           name="title"
           placeholder="Title"
+          required
           className="bg-brand-section"
         />
       </div>
@@ -41,6 +42,7 @@ export default function CreateForm() {
           type="text"
           name="description"
           placeholder="A line about your blog"
+          required
           className="bg-brand-section"
         />
       </div>
@@ -50,8 +52,9 @@ export default function CreateForm() {
         <Textarea
           id="content"
           placeholder="Type your content in markdown here..."
-          className="h-[50dvh] bg-brand-section"
+          className="bg-brand-section h-[50dvh]"
           name="content"
+          required
         />
       </div>
 
@@ -59,7 +62,7 @@ export default function CreateForm() {
         <Link href="/posts">
           <Button
             disabled={isPending}
-            className="border border-brand-blue bg-white"
+            className="border-brand-blue border bg-white"
           >
             Cancel
           </Button>

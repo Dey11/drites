@@ -14,7 +14,7 @@ type CommentFormProps = {
 };
 
 export default function CommentForm({ isLoggedIn, postId }: CommentFormProps) {
-  const [state, formAction, isPending] = useActionState(createComment, null);
+  const [, formAction, isPending] = useActionState(createComment, null);
 
   return (
     <form
@@ -28,7 +28,7 @@ export default function CommentForm({ isLoggedIn, postId }: CommentFormProps) {
       <Textarea
         id="content"
         placeholder="Write a comment..."
-        className="mb-4 mt-2 bg-brand-section"
+        className="bg-brand-section mt-2 mb-4"
         name="comment"
       />
 

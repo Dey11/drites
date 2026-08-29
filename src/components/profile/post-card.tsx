@@ -1,3 +1,7 @@
+"use client";
+
+import Link from "next/link";
+
 import { Trash } from "lucide-react";
 
 import { deletePost } from "@/app/actions/posts";
@@ -5,6 +9,7 @@ import { deletePost } from "@/app/actions/posts";
 import { H3 } from "../typography/h3";
 
 type PostProps = {
+  canDelete: boolean;
   id: string;
   title: string;
   description: string;
@@ -13,41 +18,47 @@ type PostProps = {
 };
 
 export default function Post({
+  canDelete,
   id,
   title,
   description,
   createdAt,
   activeTab,
 }: PostProps) {
-  let date = createdAt.toDateString();
+  const date = createdAt.toDateString();
 
   const handlePostDelete = async () => {
     try {
       await deletePost(id);
-    } catch (err) {
-      console.error(err);
+    } catch (error) {
+      console.error(error);
     }
   };
 
   return (
-    <div className="relative cursor-pointer">
-      <div
-        onClick={() => (window.location.href = `/posts/${id}`)}
-        className="flex flex-col justify-between gap-4 rounded-lg bg-brand-section p-4"
+    <div className="relative">
+      <Link
+        href={`/posts/${id}`}
+        className="bg-brand-section flex flex-col justify-between gap-4 rounded-lg p-4"
       >
         <H3 className="line-clamp-1">{title}</H3>
         <p className="line-clamp-2 text-slate-700">
-          {description.slice(0, 100) + (description.length > 100 ? "..." : "")}
+          {description.length > 100
+            ? `${description.slice(0, 100)}...`
+            : description}
         </p>
         <span className="text-xs font-medium text-slate-600">{date}</span>
-      </div>
-      {activeTab === "Posts" && (
-        <div className="absolute right-2 top-2 z-10">
-          <Trash
-            className="size-5 fill-red-400 transition-all hover:size-6"
-            onClick={handlePostDelete}
-          />
-        </div>
+      </Link>
+
+      {activeTab === "Posts" && canDelete && (
+        <button
+          type="button"
+          className="absolute top-2 right-2 z-10"
+          onClick={handlePostDelete}
+          aria-label={`Delete ${title}`}
+        >
+          <Trash className="size-5 fill-red-400 transition-[width,height] hover:size-6" />
+        </button>
       )}
     </div>
   );

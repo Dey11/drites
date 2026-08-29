@@ -27,6 +27,7 @@ const tabs: TabType[] = [
 ];
 
 type ProfileTabsProps = {
+  canDelete: boolean;
   posts: {
     id: string;
     createdAt: Date;
@@ -52,6 +53,7 @@ type ProfileTabsProps = {
 };
 
 export default function ProfileTabSection({
+  canDelete,
   posts,
   bookmarks,
   likes,
@@ -82,27 +84,41 @@ export default function ProfileTabSection({
     <div className="py-10">
       <div className="mb-10 flex w-fit gap-1 rounded-[3px] bg-slate-100 p-1">
         {tabs.map((tab) => (
-          <div
+          <button
+            type="button"
             key={tab.id}
             className={cn(
-              "rounded-[3px] px-2 text-center text-slate-800 transition-all hover:cursor-pointer hover:bg-white hover:text-slate-800",
+              "rounded-[3px] px-2 text-center text-slate-800 transition-colors hover:bg-white hover:text-slate-800",
               activeTab === tab.name ? "bg-white text-slate-800" : ""
             )}
             onClick={() => setActiveTab(tab.name)}
+            aria-pressed={activeTab === tab.name}
           >
             {tab.name}
-          </div>
+          </button>
         ))}
       </div>
 
       {activeTab === "Posts" && (
-        <ProfilePostSection posts={posts} activeTab={activeTab} />
+        <ProfilePostSection
+          posts={posts}
+          activeTab={activeTab}
+          canDelete={canDelete}
+        />
       )}
       {activeTab === "Likes" && (
-        <ProfilePostSection posts={likesData} activeTab={activeTab} />
+        <ProfilePostSection
+          posts={likesData}
+          activeTab={activeTab}
+          canDelete={false}
+        />
       )}
       {activeTab === "Bookmarks" && (
-        <ProfilePostSection posts={bookmarksData} activeTab={activeTab} />
+        <ProfilePostSection
+          posts={bookmarksData}
+          activeTab={activeTab}
+          canDelete={false}
+        />
       )}
     </div>
   );

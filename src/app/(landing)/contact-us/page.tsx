@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 
-import { Mail, MapPin, Phone, Send } from "lucide-react";
+import { Mail, Phone, Send } from "lucide-react";
 
 import { createFeedback } from "@/app/actions/feedback";
 import { H1 } from "@/components/typography/h1";
@@ -41,7 +41,16 @@ export default function ContactPage() {
     e.preventDefault();
     setIsSubmitting(true);
 
-    await createFeedback(formState);
+    const result = await createFeedback(formState);
+
+    if (!result.success) {
+      setSubmitMessage({
+        type: "error",
+        text: result.message,
+      });
+      setIsSubmitting(false);
+      return;
+    }
 
     setSubmitMessage({
       type: "success",
@@ -70,7 +79,7 @@ export default function ContactPage() {
         />
         <H1>Contact Us</H1>
         <Para className="mx-auto max-w-2xl pt-4 text-lg">
-          Have questions or feedback? We'd love to hear from you.
+          Have questions or feedback? We&apos;d love to hear from you.
         </Para>
       </section>
 
@@ -85,8 +94,8 @@ export default function ContactPage() {
 
             <div className="space-y-6">
               <div className="flex items-start gap-4">
-                <div className="flex size-10 flex-shrink-0 items-center justify-center rounded-full bg-brand-section">
-                  <Mail className="size-5 text-brand-blue" />
+                <div className="bg-brand-section flex size-10 flex-shrink-0 items-center justify-center rounded-full">
+                  <Mail className="text-brand-blue size-5" />
                 </div>
                 <div>
                   <H3 className="text-lg">Email Us</H3>
@@ -98,8 +107,8 @@ export default function ContactPage() {
               </div>
 
               <div className="flex items-start gap-4">
-                <div className="flex size-10 flex-shrink-0 items-center justify-center rounded-full bg-brand-section">
-                  <Phone className="size-5 text-brand-blue" />
+                <div className="bg-brand-section flex size-10 flex-shrink-0 items-center justify-center rounded-full">
+                  <Phone className="text-brand-blue size-5" />
                 </div>
                 <div>
                   <H3 className="text-lg">Call Us</H3>
@@ -110,7 +119,7 @@ export default function ContactPage() {
             </div>
           </div>
 
-          <div className="rounded-lg bg-brand-section p-6 shadow-md">
+          <div className="bg-brand-section rounded-lg p-6 shadow-md">
             <H2 className="mb-6">Send a Message</H2>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
@@ -211,7 +220,7 @@ export default function ContactPage() {
         </div>
       </section>
 
-      <section className="mx-auto w-full bg-brand-section px-4 py-16">
+      <section className="bg-brand-section mx-auto w-full px-4 py-16">
         <div className="mx-auto max-w-screen-lg">
           <H2 className="mb-8 text-center">Frequently Asked Questions</H2>
 

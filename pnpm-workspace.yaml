@@ -1,0 +1,14 @@
+allowBuilds:
+  "@clerk/shared": true
+  "@prisma/client": true
+  "@prisma/engines": true
+  esbuild: true
+  prisma: true
+  sharp: true
+minimumReleaseAgeExclude:
+  - "@clerk/backend@3.16.13"
+  - "@clerk/nextjs@7.8.3"
+  - "@clerk/react@6.14.8"
+  - "@clerk/shared@4.30.2"
+  - lucide-react@1.37.0
+  - zod@4.5.2

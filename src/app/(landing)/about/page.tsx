@@ -25,7 +25,7 @@ export default function AboutPage() {
         </Para>
       </section>
 
-      <section className="mx-auto w-full bg-brand-section px-4 py-16">
+      <section className="bg-brand-section mx-auto w-full px-4 py-16">
         <div className="mx-auto max-w-screen-lg">
           <H2 className="pb-6 text-center">Our Mission</H2>
           <Para className="mx-auto max-w-3xl text-center">
@@ -38,7 +38,7 @@ export default function AboutPage() {
           <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-3">
             <div className="flex flex-col items-center text-center">
               <div className="mb-4 rounded-full bg-white p-4">
-                <Feather className="size-8 text-brand-blue" />
+                <Feather className="text-brand-blue size-8" />
               </div>
               <H3 className="mb-2">Freedom of Expression</H3>
               <Para>
@@ -49,7 +49,7 @@ export default function AboutPage() {
 
             <div className="flex flex-col items-center text-center">
               <div className="mb-4 rounded-full bg-white p-4">
-                <Users className="size-8 text-brand-blue" />
+                <Users className="text-brand-blue size-8" />
               </div>
               <H3 className="mb-2">Community</H3>
               <Para>
@@ -60,7 +60,7 @@ export default function AboutPage() {
 
             <div className="flex flex-col items-center text-center">
               <div className="mb-4 rounded-full bg-white p-4">
-                <BookOpen className="size-8 text-brand-blue" />
+                <BookOpen className="text-brand-blue size-8" />
               </div>
               <H3 className="mb-2">Knowledge Sharing</H3>
               <Para>
@@ -91,10 +91,10 @@ export default function AboutPage() {
 
           <div className="flex-1">
             <Para>
-              Unlike many other platforms, we've maintained our commitment to a
-              clean, distraction-free reading experience, with no intrusive ads
-              or algorithmic manipulation of what you see. We believe in letting
-              great content speak for itself.
+              Unlike many other platforms, we&apos;ve maintained our commitment
+              to a clean, distraction-free reading experience, with no intrusive
+              ads or algorithmic manipulation of what you see. We believe in
+              letting great content speak for itself.
             </Para>
             <Para className="mt-4">
               As we continue to grow, our focus remains on providing the best

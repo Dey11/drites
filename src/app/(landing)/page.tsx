@@ -70,7 +70,7 @@ export default async function Home() {
         </section>
       </div>
 
-      <section className="mx-auto w-full bg-brand-section px-3 py-20 pb-20 text-center">
+      <section className="bg-brand-section mx-auto w-full px-3 py-20 pb-20 text-center">
         <H2 className="pb-10 text-4xl">Discover a world of ideas</H2>
 
         <div className="mx-auto grid max-w-screen-lg grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -88,7 +88,7 @@ export default async function Home() {
       <section className="mx-auto max-w-screen-lg px-3 py-20">
         <H2 className="pb-10 text-center">For readers & writers</H2>
         <div className="grid grid-cols-1 gap-x-10 gap-y-5 px-5 md:grid-cols-2">
-          <div className="rounded-xl bg-brand-section p-5 shadow-md">
+          <div className="bg-brand-section rounded-xl p-5 shadow-md">
             <H3 className="pb-8">Readers</H3>
 
             <div className="flex flex-col flex-wrap gap-y-4">
@@ -98,11 +98,11 @@ export default async function Home() {
               </Para>
               <ul className="flex flex-col gap-y-2">
                 <li className="flex items-center gap-x-2">
-                  <Tag className="size-4 text-brand-blue" />
+                  <Tag className="text-brand-blue size-4" />
                   Browse by category
                 </li>
                 <li className="flex items-center gap-x-2">
-                  <BookOpen className="size-4 text-brand-blue" />
+                  <BookOpen className="text-brand-blue size-4" />
                   Save and share stories
                 </li>
               </ul>
@@ -114,7 +114,7 @@ export default async function Home() {
             </div>
           </div>
 
-          <div className="rounded-xl bg-brand-section p-5 shadow-md">
+          <div className="bg-brand-section rounded-xl p-5 shadow-md">
             <H3 className="pb-8">Writers</H3>
 
             <div className="flex flex-col flex-wrap gap-y-4">
@@ -124,16 +124,16 @@ export default async function Home() {
 
               <ul className="flex flex-col gap-y-2">
                 <li className="flex items-center gap-x-2">
-                  <Feather className="size-4 text-brand-blue" />
+                  <Feather className="text-brand-blue size-4" />
                   Easy-to-use editor
                 </li>
                 <li className="flex items-center gap-x-2">
-                  <ChartNoAxesColumn className="size-4 text-brand-blue" />
+                  <ChartNoAxesColumn className="text-brand-blue size-4" />
                   Detailed analytics
                 </li>
               </ul>
 
-              <Link href={"/posts/create"}>
+              <Link href="/create">
                 <Button className="w-fit font-normal">Start Writing</Button>
               </Link>
             </div>
@@ -141,7 +141,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="mx-auto w-full bg-brand-section px-3 py-20 text-center">
+      <section className="bg-brand-section mx-auto w-full px-3 py-20 text-center">
         <H2>Join our community today</H2>
         <Para className="mx-auto max-w-2xl md:text-lg">
           Start reading and writing on topics that matter to you. Connect with a

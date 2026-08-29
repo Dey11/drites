@@ -1,53 +1,46 @@
 import { MetadataRoute } from "next";
 
+import { absoluteUrl } from "@/lib/app-url";
 import { prisma } from "@/lib/prisma";
 
-// Define the correct types for sitemap entries
 type SitemapEntry = {
   url: string;
   lastModified?: Date | string;
   changeFrequency?:
-    | "always"
-    | "hourly"
-    | "daily"
-    | "weekly"
-    | "monthly"
-    | "yearly"
-    | "never";
+    "always" | "hourly" | "daily" | "weekly" | "monthly" | "yearly" | "never";
   priority?: number;
 };
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = "https://www.drites.site";
+export const dynamic = "force-dynamic";
 
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: SitemapEntry[] = [
     {
-      url: `${baseUrl}/`,
+      url: absoluteUrl("/"),
       lastModified: new Date(),
       changeFrequency: "weekly",
       priority: 1.0,
     },
     {
-      url: `${baseUrl}/about`,
+      url: absoluteUrl("/about"),
       lastModified: new Date(),
       changeFrequency: "monthly",
       priority: 0.8,
     },
     {
-      url: `${baseUrl}/contact-us`,
+      url: absoluteUrl("/contact-us"),
       lastModified: new Date(),
       changeFrequency: "monthly",
       priority: 0.7,
     },
     {
-      url: `${baseUrl}/posts`,
+      url: absoluteUrl("/posts"),
       lastModified: new Date(),
       changeFrequency: "daily",
       priority: 0.9,
     },
   ];
 
-  // Dynamic posts from database
   let postEntries: SitemapEntry[] = [];
   try {
     const posts = await prisma.post.findMany({
@@ -61,7 +54,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
 
     postEntries = posts.map((post) => ({
-      url: `${baseUrl}/posts/${post.id}`,
+      url: absoluteUrl(`/posts/${post.id}`),
       lastModified: post.updatedAt,
       changeFrequency: "daily",
       priority: 0.8,
@@ -82,12 +75,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       },
     });
 
-    userEntries = users.map((user) => ({
-      url: `${baseUrl}/profile/${user.username}`,
-      lastModified: user.updatedAt,
-      changeFrequency: "daily",
-      priority: 0.6,
-    }));
+    userEntries = users.flatMap((user) =>
+      user.username
+        ? [
+            {
+              url: absoluteUrl(`/profile/${user.username}`),
+              lastModified: user.updatedAt,
+              changeFrequency: "daily" as const,
+              priority: 0.6,
+            },
+          ]
+        : []
+    );
   } catch (error) {
     console.error("Error fetching users for sitemap:", error);
   }

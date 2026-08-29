@@ -17,10 +17,10 @@ export default function FeatureBox({
   description,
 }: FeatureBoxProps) {
   return (
-    <div className="flex h-full flex-col justify-between rounded-lg bg-brand-bg px-5 py-5 shadow-md sm:px-10">
-      <Icon className="mx-auto mb-5 h-10 w-10 text-brand-blue" />
+    <div className="bg-brand-bg flex h-full flex-col justify-between rounded-lg px-5 py-5 shadow-md sm:px-10">
+      <Icon className="text-brand-blue mx-auto mb-5 h-10 w-10" />
 
-      <H2 className="break-words pb-4">{title}</H2>
+      <H2 className="pb-4 break-words">{title}</H2>
 
       <Para className="mx-auto w-full break-words">{description}</Para>
     </div>

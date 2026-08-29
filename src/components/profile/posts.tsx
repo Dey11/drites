@@ -1,6 +1,7 @@
 import Post from "./post-card";
 
 type ProfilePostSectionProps = {
+  canDelete: boolean;
   posts: {
     id: string;
     title: string;
@@ -11,15 +12,19 @@ type ProfilePostSectionProps = {
 };
 
 export default function ProfilePostSection({
+  canDelete,
   posts,
   activeTab,
 }: ProfilePostSectionProps) {
   return (
     <div className="flex flex-col gap-4">
       {posts.map((post) => (
-        <div key={post.id}>
-          <Post {...post} activeTab={activeTab} />
-        </div>
+        <Post
+          key={post.id}
+          {...post}
+          activeTab={activeTab}
+          canDelete={canDelete}
+        />
       ))}
     </div>
   );

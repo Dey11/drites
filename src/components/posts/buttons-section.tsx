@@ -1,5 +1,6 @@
 import { MessageCircle } from "lucide-react";
 
+import { absoluteUrl } from "@/lib/app-url";
 import { prisma } from "@/lib/prisma";
 
 import Comments from "../comments/comments";
@@ -23,31 +24,19 @@ export default async function ButtonsSection({
 
   if (userId) {
     const [postLiked, postBookmarked] = await Promise.all([
-      prisma.postLike.findFirst({
+      prisma.postLike.findUnique({
         where: {
-          postId: slug,
-          userId: userId,
+          userId_postId: {
+            postId: slug,
+            userId,
+          },
         },
       }),
-      prisma.bookmark.findFirst({
+      prisma.bookmark.findUnique({
         where: {
-          postId: slug,
-          userId: userId,
-        },
-      }),
-      prisma.comment.findMany({
-        where: {
-          postId: slug,
-        },
-        select: {
-          id: true,
-          content: true,
-          createdAt: true,
-          userId: true,
-          user: {
-            select: {
-              username: true,
-            },
+          userId_postId: {
+            postId: slug,
+            userId,
           },
         },
       }),
@@ -68,12 +57,15 @@ export default async function ButtonsSection({
       createdAt: true,
       userId: true,
     },
+    orderBy: {
+      createdAt: "asc",
+    },
   });
   const commentsArr = comments.map((comment) => {
     return {
       id: comment.id,
       content: comment.content,
-      user: comment.user.username!,
+      user: comment.user.username ?? comment.user.name ?? "Writer",
       img: "Placeholder", // Placeholder for user image
       userId: comment.userId,
       createdAt: comment.createdAt.toISOString(),
@@ -106,9 +98,7 @@ export default async function ButtonsSection({
           </div>
 
           <div className="flex items-center gap-3">
-            <ShareButton
-              url={`${process.env.NEXT_PUBLIC_APP_URL || ""}/posts/${slug}`}
-            />
+            <ShareButton url={absoluteUrl(`/posts/${slug}`)} />
           </div>
         </div>
       </div>

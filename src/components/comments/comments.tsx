@@ -33,8 +33,7 @@ export default async function Comments({
                   <p className="text-normal font-semibold">{comment.user}</p>
                   <p className="text-slate-700">{comment.content}</p>
                   <p className="text-xs text-slate-500">
-                    {"Posted on " +
-                      new Date(comment.createdAt).toLocaleString()}
+                    {`Posted on ${new Date(comment.createdAt).toLocaleString()}`}
                   </p>
                 </div>
               </div>

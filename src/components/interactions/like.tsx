@@ -56,7 +56,7 @@ export default function LikeButton({
       <Heart
         className={cn(
           "size-4",
-          optimisticLike && "fill-red-500 text-brand-section"
+          optimisticLike && "text-brand-section fill-red-500"
         )}
       />
       <span className={cn("text-sm", isPending && "opacity-50")}>

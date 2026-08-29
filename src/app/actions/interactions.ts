@@ -25,8 +25,15 @@ export async function handleLike({ postId, liked }: HandleLikeProps): Promise<{
     }
 
     if (liked) {
-      await prisma.postLike.create({
-        data: {
+      await prisma.postLike.upsert({
+        where: {
+          userId_postId: {
+            postId,
+            userId: session.userId,
+          },
+        },
+        update: {},
+        create: {
           postId,
           userId: session.userId,
         },
@@ -63,8 +70,15 @@ export async function handleBookmark({
     }
 
     if (bookmarked) {
-      await prisma.bookmark.create({
-        data: {
+      await prisma.bookmark.upsert({
+        where: {
+          userId_postId: {
+            postId,
+            userId: session.userId,
+          },
+        },
+        update: {},
+        create: {
           postId,
           userId: session.userId,
         },

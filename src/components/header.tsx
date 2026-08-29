@@ -45,9 +45,11 @@ const Header = async () => {
           </SignedOut>
           <SignedIn>
             <div className="flex items-center gap-x-2">
-              <Link href={"/profile/" + user?.username}>
-                <Button className="px-3 text-sm font-medium">Profile</Button>
-              </Link>
+              {user?.username && (
+                <Link href={`/profile/${user.username}`}>
+                  <Button className="px-3 text-sm font-medium">Profile</Button>
+                </Link>
+              )}
               <Link href={"/create"}>
                 <Button className="px-3 text-sm font-medium">
                   Create Post
